@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://mzufulmnfaqwuticzspx.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Suivi de ma boutique</title>
+<!-- Page du propriétaire (retours n° 33, 34) : lecture seule. Le secret est après le « # » du lien (jamais envoyé au serveur) ;
+     les chiffres arrivent chiffrés et sont déchiffrés ici, sur le téléphone. -->
+<style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #F4F7F6; color: #1F2937; }
+    header { background: #0E9F6E; color: #fff; padding: 16px; }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; opacity: .9; font-size: .85rem; }
+    main { max-width: 960px; margin: 0 auto; padding: 12px; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 12px; }
+    .tabs button { flex: 0 0 auto; border: 1px solid #D0D7E2; background: #fff; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: .9rem; cursor: pointer; }
+    .tabs button.on { background: #0E9F6E; color: #fff; border-color: #0E9F6E; font-weight: 700; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+    .kpi { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .kpi small { color: #5B6575; display: block; }
+    .kpi b { font-size: 1.25rem; color: #0B7A55; }
+    section { background: #fff; border-radius: 12px; padding: 12px; margin-top: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    h2 { font-size: 1rem; margin: 0 0 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #EEF2F7; vertical-align: top; }
+    th { color: #5B6575; font-weight: 600; font-size: .8rem; }
+    td.n { text-align: right; white-space: nowrap; }
+    .prod { color: #5B6575; font-size: .8rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { background: #E7F6F0; border-radius: 999px; padding: 4px 10px; font-size: .85rem; }
+    .chip.rouge { background: #FDECEC; color: #B91C1C; }
+    .msg { text-align: center; padding: 40px 16px; color: #5B6575; }
+    .vieux { color: #B45309; font-weight: 700; }
+</style>
+</head>
+<body>
+<header><h1 id="titre">📊 Suivi de ma boutique</h1><p id="maj">Chargement…</p></header>
+<main id="app"><p class="msg">Chargement…</p></main>
+<script>
+(function () {
+    'use strict';
+    var SERVEUR = { url: 'https://mzufulmnfaqwuticzspx.supabase.co', key: 'sb_publishable_MmlgP_XplQ5J6wU4LYWOog_5We3cwHr' };
+    var secret = location.hash.slice(1), donnees = null, periode = 'jour';
+    var $ = function (id) { return document.getElementById(id); };
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    function fcfa(n) { return Math.round(Number(n) || 0).toLocaleString('fr-FR') + ' FCFA'; }
+    function pv(n) { return String(Math.round((Number(n) || 0) * 100) / 100).replace('.', ','); }
+    function fromB64u(s) { var b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, function (c) { return c.charCodeAt(0); }); }
+    function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); }
+    function hex(buf) { return Array.from(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+    function erreur(t) { $('app').innerHTML = '<p class="msg">' + esc(t) + '</p>'; $('maj').textContent = ''; }
+
+    if (!/^[A-Za-z0-9_-]{43}$/.test(secret)) { erreur('Lien incomplet. Ouvrez le lien entier reçu par WhatsApp.'); return; }
+    var idP = sha('id:' + secret).then(hex);
+    var cleP = sha('cle:' + secret).then(function (h) { return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['decrypt']); });
+
+    function charger() {
+        idP.then(function (id) {
+            return fetch(SERVEUR.url + '/functions/v1/inscription', {
+                method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', apikey: SERVEUR.key },
+                body: JSON.stringify({ action: 'proprio_lire', id: id })
+            });
+        }).then(function (r) { return r.json(); }).then(function (j) {
+            if (!j || !j.ok) { erreur(j && j.error ? j.error + ' Demandez le nouveau lien à la boutique.' : 'Lien inconnu.'); return; }
+            return cleP.then(function (cle) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64u(j.iv) }, cle, fromB64u(j.data)); })
+                .then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); })
+                .then(function (t) { donnees = JSON.parse(t); donnees.recu = j.at; afficher(); });
+        }).catch(function () { if (!donnees) erreur('Pas de connexion internet. La page réessaie toute seule.'); else afficherMaj(); });
+    }
+    function afficherMaj() {
+        if (!donnees) return;
+        var m = Math.round((Date.now() - Date.parse(donnees.at)) / 60000);
+        var t = m < 1 ? 'à l\'instant' : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : 'le ' + new Date(donnees.at).toLocaleString('fr-FR');
+        $('maj').innerHTML = 'Mis à jour ' + esc(t) + (m > 30 ? ' <span class="vieux">(l\'ordinateur de la boutique n\'est pas connecté)</span>' : '') + ' · lecture seule';
+    }
+    function afficher() {
+        var d = donnees, p = d.periodes[periode];
+        $('titre').textContent = '📊 ' + (d.boutique || 'Suivi de ma boutique');
+        document.title = d.boutique ? d.boutique + ' — suivi' : 'Suivi de ma boutique';
+        afficherMaj();
+        var noms = { jour: "Aujourd'hui", semaine: 'Semaine', mois: 'Mois', annee: 'Année' };
+        $('app').innerHTML =
+            '<div class="tabs" role="tablist">' + Object.keys(noms).map(function (k) { return '<button type="button" role="tab" aria-selected="' + (k === periode) + '" class="' + (k === periode ? 'on' : '') + '" data-p="' + k + '">' + noms[k] + '</button>'; }).join('') + '</div>' +
+            '<p class="prod" style="margin:0 0 8px;">' + esc(p.titre) + '</p>' +
+            '<div class="kpis"><div class="kpi"><small>Chiffre d\'affaires</small><b>' + esc(fcfa(p.ca)) + '</b></div><div class="kpi"><small>Bénéfice</small><b>' + esc(fcfa(p.benefice)) + '</b></div>' +
+            '<div class="kpi"><small>PV</small><b>' + esc(pv(p.pv)) + '</b></div><div class="kpi"><small>Ventes</small><b>' + esc(p.ventes) + '</b></div></div>' +
+            '<section><h2>⭐ Classement des clients (' + p.clients.length + ')</h2>' + (p.clients.length
+                ? '<table><thead><tr><th>#</th><th>Client</th><th class="n">Achats</th><th class="n">Montant</th></tr></thead><tbody>' +
+                  p.clients.map(function (c, i) {
+                      return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(c.nom) + '</b><div class="prod">' + c.produits.map(function (x) { return esc(x[0]) + ' ×' + esc(x[1]); }).join(', ') + '</div></td>' +
+                          '<td class="n">' + esc(c.achats) + '</td><td class="n">' + esc(fcfa(c.ca)) + '<div class="prod">' + esc(pv(c.pv)) + ' PV</div></td></tr>';
+                  }).join('') + '</tbody></table>'
+                : '<p class="prod">Aucun client enregistré sur cette période (les clients de passage ne sont pas classés).</p>') + '</section>' +
+            '<section><h2>🏆 Produits les plus vendus</h2>' + (p.top.length ? '<div class="chips">' + p.top.map(function (x) { return '<span class="chip">' + esc(x[0]) + ' <b>×' + esc(x[1]) + '</b></span>'; }).join('') + '</div>' : '<p class="prod">Aucune vente.</p>') + '</section>' +
+            '<section><h2>⚠️ Produits qui vont bientôt manquer</h2>' + (d.manque.length ? '<div class="chips">' + d.manque.map(function (x) { return '<span class="chip' + (x[1] <= 0 ? ' rouge' : '') + '">' + esc(x[0]) + ' <b>' + esc(x[1]) + '</b></span>'; }).join('') + '</div>' : '<p class="prod">✅ Stock suffisant.</p>') + '</section>';
+    }
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-p]');
+        if (b && donnees) { periode = b.dataset.p; afficher(); }
+    });
+    charger();
+    setInterval(charger, 30000);   // actualisation toute seule, sans recharger la page
+    setInterval(afficherMaj, 20000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) charger(); });
+})();
+</script>
+</body>
+</html>
