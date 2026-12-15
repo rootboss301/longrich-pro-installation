@@ -1,0 +1,25 @@
+# Stock Pro (n° 70) : à chaque nouvelle version publiée, ne garder que les 5 dernières (dépôt longrich-pro-installation).
+# La liste des versions du serveur (versions_app) est nettoyée de la même façon chaque jour par la fonction « inscription ».
+name: garder-5-versions
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  nettoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Supprimer les versions au-dela des 5 dernieres
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release list -R "$REPO" --limit 100 --exclude-drafts --json tagName,publishedAt \
+            --jq 'sort_by(.publishedAt) | reverse | .[5:] | .[].tagName' | while read -r t; do
+            echo "Suppression de $t"
+            gh release delete "$t" -R "$REPO" --yes --cleanup-tag
+          done
+          echo "Versions gardees :"; gh release list -R "$REPO" --limit 10
