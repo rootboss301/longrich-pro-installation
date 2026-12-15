@@ -1096,6 +1096,20 @@ window.LRPromoForm = (function () {
 
     // ------------------------------------------------------------------ licences
     function licences() { var l = read(K.lic, []); return Array.isArray(l) ? l : []; }
+    // C8 : ordinateurs qui ont vérifié cette licence (une fois par jour), et blocage à distance
+    function chargerPostes(l) {
+        var box = $('fPostes'); if (!box) return;
+        box.innerHTML = '<p class="muted">Chargement…</p>';
+        adminCall('licence_postes', { id: l.id }).then(function (r) {
+            var p = r.postes || [];
+            box.innerHTML = (r.bloquee ? '<p class="err">🚫 Licence bloquée le ' + esc(dateFr(r.bloquee.at)) + ' : ' + esc(r.bloquee.raison || '') + '</p>' : '<p class="ok">✅ Licence active.</p>') +
+                (p.length ? '<table><thead><tr><th>Ordinateur</th><th>Vu la 1re fois</th><th>Dernière fois</th><th>Version</th></tr></thead><tbody>' + p.map(function (x) {
+                    return '<tr><td>' + esc(x.machine) + (l.m !== '*' && String(l.m).toUpperCase().replace(/[^A-Z0-9]/g, '') !== x.machine ? ' <span class="badge b-off">⚠️ autre ordinateur</span>' : '') + '</td><td>' + esc(dateFr(x.premiere)) + '</td><td>' + esc(dateFr(x.derniere)) + '</td><td>' + esc(x.version || '—') + '</td></tr>';
+                }).join('') + '</tbody></table>' : '<p class="muted">Aucun ordinateur vu pour l\'instant (le logiciel se signale une fois par jour quand il est connecté, depuis la version qui suit le 15/12/2026).</p>') +
+                '<div class="row" style="margin-top:6px;">' + (r.bloquee ? '<button class="btn" type="button" data-la="debloquer" data-id="' + esc(l.id) + '">🔓 Débloquer la licence</button>'
+                    : '<button class="btn danger" type="button" data-la="bloquer" data-id="' + esc(l.id) + '">🚫 Bloquer cette licence partout</button>') + '</div>';
+        }, function (err) { box.innerHTML = '<p class="err">' + esc(err.message) + '</p>'; });
+    }
     function etat(l) {
         if (!l.e) return { code: 'life', label: 'À vie', cls: 'b-life', days: null };
         var end = new Date(l.e + 'T23:59:59');
@@ -1365,7 +1379,8 @@ window.LRPromoForm = (function () {
                 '<table><tbody><tr><td class="muted">Numéro</td><td><b>' + esc(l.id) + '</b></td></tr><tr><td class="muted">Formule</td><td>' + esc(l.p) + '</td></tr>' +
                 '<tr><td class="muted">Période</td><td>' + esc(dateFr(l.d)) + ' → ' + (u.etat.code === 'life' ? 'à vie' : esc(dateFr(c && c.licence_id === l.id && c.licence_fin > l.e ? c.licence_fin : l.e))) + '</td></tr>' +
                 '<tr><td class="muted">Ordinateur</td><td>' + esc(l.m === '*' ? 'tout ordinateur' : l.m) + '</td></tr><tr><td class="muted">Prix payé</td><td>' + (l.prix ? money(l.prix) : '—') + '</td></tr></tbody></table>' +
-                '<div class="row" style="margin-top:10px;"><button class="btn sm gold" type="button" data-la="renew" data-id="' + esc(l.id) + '">🔁 Renouveler (activation à distance)</button></div>' +
+                '<div class="row" style="margin-top:10px;"><button class="btn sm gold" type="button" data-la="renew" data-id="' + esc(l.id) + '">🔁 Renouveler (activation à distance)</button>' +
+                '<button class="btn sm" type="button" data-la="postes" data-id="' + esc(l.id) + '">🖥️ Ordinateurs et blocage</button></div><div id="fPostes" style="margin-top:8px;"></div>' +
                 '<details style="margin-top:8px;"><summary class="muted" style="cursor:pointer;">Pas d\'internet chez le stockiste ? Envoyer la clé à la main</summary><div class="row" style="margin-top:8px;"><button class="btn sm" type="button" data-la="copy" data-id="' + esc(l.id) + '">📋 Copier la clé</button><button class="btn sm wa" type="button" data-la="wa" data-id="' + esc(l.id) + '">📲 Envoyer par WhatsApp</button></div></details>' +
                 (lics.length > 1 ? '<details style="margin-top:10px;"><summary class="muted">Historique (' + lics.length + ' licences)</summary><table><tbody>' + lics.map(function (x) {
                     return '<tr><td>' + esc(x.id) + '</td><td>' + esc(x.p) + '</td><td>' + esc(dateFr(x.d)) + ' → ' + (x.e ? esc(dateFr(x.e)) : 'à vie') + '</td><td class="n">' + (x.prix ? money(x.prix) : '—') + '</td><td class="n"><button class="btn sm danger" type="button" data-la="del" data-id="' + esc(x.id) + '" title="Retirer de la liste">✕</button></td></tr>';
@@ -1481,6 +1496,14 @@ window.LRPromoForm = (function () {
             if (t.dataset.la === 'copy') copy(l.key, t);
             else if (t.dataset.la === 'wa') sendWa(l);
             else if (t.dataset.la === 'renew') { show('new'); resetForm(l); }
+            else if (t.dataset.la === 'postes') chargerPostes(l);
+            else if (t.dataset.la === 'bloquer' || t.dataset.la === 'debloquer') {
+                var bloq = t.dataset.la === 'bloquer';
+                if (!confirm(bloq ? 'Bloquer la licence ' + l.id + ' sur TOUS les ordinateurs ?\n\nLe logiciel passe en lecture seule à sa prochaine vérification (au plus tard sous 12 heures, dès qu\'il est connecté). Les données du stockiste restent intactes.' : 'Débloquer la licence ' + l.id + ' ?')) return;
+                t.disabled = true;
+                adminCall('licence_bloquer', { id: l.id, bloquer: bloq, raison: 'Bloquée par l\'éditeur' }).then(function () { setMsg(bloq ? '🚫 Licence ' + l.id + ' bloquée.' : '✅ Licence ' + l.id + ' débloquée.'); chargerPostes(l); },
+                    function (err) { t.disabled = false; setMsg(err.message, true); });
+            }
             else if (t.dataset.la === 'del') {
                 if (!confirm('Retirer la licence ' + l.id + ' de votre liste ?\n\nAttention : cela ne désactive PAS le logiciel du stockiste (la clé reste valable jusqu\'à sa date de fin). Pour bloquer, utilisez « Suspendre la licence ».')) return;
                 write(K.lic, licences().filter(function (x) { return x.id !== l.id; }));
