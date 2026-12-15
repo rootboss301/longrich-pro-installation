@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://mzufulmnfaqwuticzspx.supabase.co https://api.github.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Stock Pro - Administration (éditeur)</title>
+<style>
+    :root { --bg: #0b1220; --card: #111c2e; --border: rgba(148,163,184,0.18); --text: #e2e8f0; --muted: #94a3b8; --teal: #14b8a6; --gold: #f5b301; --red: #ef4444; --orange: #f59e0b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+    a { color: #5eead4; }
+    .hidden { display: none !important; }
+    /* Verrou */
+    .lock { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 20% 10%, #12304a, var(--bg) 60%); }
+    .lock-box { width: min(480px, 100%); background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; }
+    .lock-box h1 { margin: 0 0 4px; font-size: 1.3rem; }
+    .lock-box .sub { color: var(--muted); margin: 0 0 18px; font-size: 0.9rem; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    input, select, textarea { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f1a2d; color: var(--text); font-size: 0.95rem; font-family: inherit; }
+    textarea { resize: vertical; }
+    .btn { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border); background: #0b1426; color: var(--text); cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+    .btn:hover { border-color: var(--teal); }
+    .btn.pri { background: var(--teal); color: #04211d; border-color: var(--teal); }
+    .btn.wa { background: #25d366; color: #05210f; border-color: #25d366; }
+    .btn.gold { background: var(--gold); color: #2b1d00; border-color: var(--gold); }
+    .btn.sm { padding: 6px 10px; font-size: 0.8rem; }
+    .btn.danger { color: #fca5a5; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .grow { flex: 1; min-width: 180px; }
+    .err { color: #fca5a5; font-size: 0.88rem; white-space: pre-line; min-height: 1.1em; }
+    .ok { color: #5eead4; font-size: 0.88rem; white-space: pre-line; min-height: 1.1em; }
+    .warnbox { border: 1px solid var(--orange); background: rgba(245,158,11,0.10); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; line-height: 1.5; }
+    /* Application */
+    .app { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+    .side { background: #0a1424; border-right: 1px solid var(--border); padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .side h2 { margin: 0 8px 4px; font-size: 1.05rem; color: var(--teal); }
+    .side .who { margin: 0 8px 16px; font-size: 0.75rem; color: var(--muted); }
+    .side button { text-align: left; background: none; border: 0; color: var(--text); padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 0.92rem; font-weight: 600; }
+    .side button.active, .side button:hover { background: rgba(20,184,166,0.15); color: #5eead4; }
+    .side .bottom { margin-top: auto; }
+    main { padding: 24px 28px; overflow-x: hidden; }
+    main h1 { margin: 0 0 18px; font-size: 1.4rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+    .card h3 { margin: 0 0 12px; font-size: 1.02rem; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .stat span { font-size: 0.78rem; color: var(--muted); }
+    .stat b { display: block; font-size: 1.35rem; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th { text-align: left; padding: 8px; color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 600; white-space: nowrap; }
+    td { padding: 8px; border-bottom: 1px solid rgba(148,163,184,0.10); vertical-align: top; }
+    td.n, th.n { text-align: right; white-space: nowrap; }
+    .scroll { overflow: auto; max-height: 560px; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+    .b-ok { background: rgba(20,184,166,0.18); color: #5eead4; } .b-warn { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .b-off { background: rgba(239,68,68,0.18); color: #fca5a5; } .b-life { background: rgba(245,179,1,0.18); color: var(--gold); }
+    .form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form .full { grid-column: 1 / -1; }
+    .keybox { font-family: Consolas, monospace; font-size: 0.8rem; word-break: break-all; background: #0f1a2d; border: 1px solid var(--teal); border-radius: 10px; padding: 12px; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(148,163,184,0.14); font-size: 0.74rem; margin: 1px 3px 1px 0; }
+    .click { cursor: pointer; } .click:hover td { background: rgba(20,184,166,0.07); }
+    .detail { background: rgba(15,26,45,0.7); }
+    /* Thème clair (1.6.0), comme le logiciel des stockistes */
+    :root { --bg: #f4f7fb; --card: #ffffff; --border: #d8e0ea; --text: #0f172a; --muted: #5b6b80; --teal: #0f9d74; }
+    a { color: #0b7a55; }
+    .lock { background: #eef3f8; }
+    input, select, textarea { background: #fff; color: var(--text); }
+    input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--teal); }
+    .btn { background: #fff; color: var(--text); }
+    .btn.pri { color: #fff; }
+    .btn.danger { color: #b91c1c; }
+    .side { background: #fff; }
+    .side button.active, .side button:hover { background: rgba(15,157,116,0.12); color: #0b7a55; }
+    .err { color: #b91c1c; } .ok { color: #0b7a55; }
+    .keybox { background: #f8fafc; }
+    .b-ok { color: #0b7a55; } .b-warn { color: #b45309; } .b-off { color: #b91c1c; } .b-life { color: #a16207; }
+    .detail { background: #f1f5f9; }
+    .warnbox { color: #7c4a03; }
+    /* Message des réglages : toujours visible, en bas à droite */
+    #setMsg:not(:empty) { position: fixed; right: 20px; bottom: 20px; z-index: 50; max-width: 440px; background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--teal); border-radius: 10px; padding: 12px 16px; box-shadow: 0 10px 30px rgba(15,23,42,0.18); font-size: 0.92rem; }
+    #setMsg.err:not(:empty) { border-left-color: #b91c1c; }
+    .urow { cursor: pointer; } .urow:hover td { background: rgba(15,157,116,0.06); }
+    .avatar { width: 46px; height: 46px; border-radius: 50%; background: rgba(15,157,116,0.14); color: #0b7a55; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+    .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .thread { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; padding: 6px 2px; }
+    .bub { max-width: 75%; padding: 8px 12px; border-radius: 12px; background: #eef2f7; white-space: pre-wrap; word-break: break-word; align-self: flex-start; }
+    .bub.me { align-self: flex-end; background: #d1fae5; color: #064e3b; }
+    .bub small { display: block; color: #64748b; font-size: 0.72rem; margin-top: 3px; }
+    .msgs { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+    .conv { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .conv:hover, .conv.active { background: rgba(15,157,116,0.08); }
+    .conv span { display: block; color: var(--muted); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nl { background: #ef4444; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 0.72rem; margin-left: 6px; }
+    @media (max-width: 900px) { .fgrid, .msgs { grid-template-columns: 1fr; } }
+    .chk { flex-direction: row !important; align-items: center; gap: 8px !important; font-size: 0.9rem !important; color: var(--text) !important; }
+    @media (max-width: 800px) { .app { grid-template-columns: 1fr; } .side { flex-direction: row; flex-wrap: wrap; } .form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ===================== VERROU ===================== -->
+<div class="lock" id="lockScreen">
+    <div class="lock-box">
+        <h1>🔐 Stock Pro — Administration</h1>
+        <p class="sub">Outil réservé à l'éditeur du logiciel : licences, clients stockistes, rapports d'activité.</p>
+
+        <!-- Premiere utilisation -->
+        <div id="setupStep1" class="stack hidden">
+            <div class="warnbox">Première utilisation sur cet ordinateur.<br>Choisissez votre fichier de clé éditeur :
+                <b>cle-editeur-longrich.json</b> (ou votre copie protégée <b>cle-editeur-protegee.json</b>).</div>
+            <label>Fichier de clé
+                <input type="file" id="setupFile" accept=".json,application/json">
+            </label>
+            <div class="err" id="setupErr1"></div>
+        </div>
+        <div id="setupStep2" class="stack hidden">
+            <div class="ok" id="setupKeyOk"></div>
+            <label>Choisissez votre code administrateur (au moins 10 caractères, ex. une petite phrase)
+                <input type="password" id="setupCode1" autocomplete="new-password">
+            </label>
+            <label>Confirmez le code
+                <input type="password" id="setupCode2" autocomplete="new-password">
+            </label>
+            <button class="btn pri" id="setupSave" type="button">Protéger la clé et entrer</button>
+            <div class="err" id="setupErr2"></div>
+        </div>
+        <div id="setupStep2b" class="stack hidden">
+            <label>Code de votre copie protégée
+                <input type="password" id="setupProtCode" autocomplete="current-password">
+            </label>
+            <button class="btn pri" id="setupProtOk" type="button">Ouvrir</button>
+            <div class="err" id="setupErr2b"></div>
+        </div>
+
+        <!-- Ouverture habituelle -->
+        <div id="unlockStep" class="stack hidden">
+            <label>Code administrateur
+                <input type="password" id="unlockCode" autocomplete="current-password">
+            </label>
+            <button class="btn pri" id="unlockBtn" type="button">Ouvrir</button>
+            <div class="err" id="unlockErr"></div>
+            <button class="btn sm" id="unlockReset" type="button" style="align-self:flex-start;">Utiliser un autre fichier de clé…</button>
+        </div>
+        <p class="muted" id="cryptoErr"></p>
+    </div>
+</div>
+
+<!-- ===================== APPLICATION ===================== -->
+<div class="app hidden" id="appScreen">
+    <nav class="side">
+        <h2>STOCK PRO</h2>
+        <div class="who">Administration éditeur</div>
+        <button data-view="dash" class="active" type="button">📊 Tableau de bord</button>
+        <button data-view="users" type="button">👥 Utilisateurs</button>
+        <button data-view="msgs" type="button">💬 Messages <span class="nl hidden" id="navNl"></span></button>
+        <button data-view="set" type="button">📣 Pour tous</button>
+        <button data-view="coffre" type="button">🔐 Coffre</button>
+        <button data-view="save" type="button">🛡️ Sécurité</button>
+        <div class="bottom"><button id="lockBtn" type="button">🔒 Verrouiller</button></div>
+    </nav>
+    <main>
+        <!-- Tableau de bord -->
+        <section id="v-dash">
+            <h1>📊 Tableau de bord</h1>
+            <div class="card hidden" id="dashMaj" style="border:2px solid #0E9F6E;"></div>
+            <div class="stats" id="dashStats"></div>
+            <div class="card"><h3>⏳ À renouveler dans les 30 jours (ou terminées depuis peu)</h3><div id="dashRenew"></div></div>
+            <div class="card"><h3>🔔 À surveiller</h3><div id="dashAlerts"></div></div>
+            <div class="card"><h3>🐞 Erreurs chez les stockistes <span class="muted">(30 derniers jours, envoyées automatiquement)</span></h3><div id="dashErr"></div></div>
+        </section>
+
+        <!-- Nouvelle licence -->
+        <section id="v-new" class="hidden">
+            <div class="row" style="margin-bottom:10px;"><button class="btn" type="button" data-back="users">← Retour aux utilisateurs</button></div>
+            <h1 id="newTitle">➕ Nouvelle licence</h1>
+            <div class="card">
+                <div class="form">
+                    <label class="full">Clé d'activation du client * (page « Licence » de son logiciel)
+                        <span style="display:flex;gap:8px;"><input id="nMachine" placeholder="XXXX-XXXX-XXXX-XXXX" style="flex:1;text-transform:uppercase;font-family:Consolas,monospace;letter-spacing:1px">
+                        <button class="btn" id="nLire" type="button">🔎 Voir ses informations</button></span>
+                    </label>
+                    <div class="full muted" id="nDemande"></div>
+                    <label>Nom du stockiste (titulaire) *<input id="nNom" maxlength="60" placeholder="Ex. : Awa Diop"></label>
+                    <label>Nom de la boutique *<input id="nBoutique" maxlength="60" placeholder="Ex. : Stock Awa Médina"></label>
+                    <label>Téléphone WhatsApp *<input id="nTel" placeholder="77 123 45 67" inputmode="tel"></label>
+                    <label>Ville<input id="nVille" placeholder="Ex. : Dakar"></label>
+                    <label class="full">Code(s) SN stockiste<input id="nCodes" placeholder="Ex. : SN12345, SN67890" style="text-transform:uppercase"></label>
+                    <label class="full" style="flex-direction:row;align-items:center;gap:8px;">
+                        <input type="checkbox" id="nAny"> Valable sur tout ordinateur (déconseillé : la clé pourrait être partagée)
+                    </label>
+                    <label>Formule
+                        <select id="nPlan">
+                            <option value="1">Mensuel (1 mois)</option>
+                            <option value="3">Trimestriel (3 mois)</option>
+                            <option value="6">Semestriel (6 mois)</option>
+                            <option value="12" selected>Annuel (12 mois)</option>
+                            <option value="24">2 ans</option>
+                            <option value="0">À vie</option>
+                        </select>
+                    </label>
+                    <label>Prix payé (FCFA)<input id="nPrix" type="number" min="0" step="500" placeholder="Ex. : 50000"></label>
+                    <label>Début<input id="nDebut" type="date"></label>
+                    <label>Fin (calculée, modifiable)<input id="nFin" type="date"></label>
+                    <label class="full">Notes (privées)<textarea id="nNotes" rows="2" placeholder="Ex. : payé par Wave le 08/12"></textarea></label>
+                </div>
+                <div class="row" style="margin-top:14px;">
+                    <button class="btn pri" id="nGo" type="button">✅ Activer le compte du stockiste</button>
+                    <button class="btn" id="nClear" type="button">Vider le formulaire</button>
+                </div>
+                <div class="err" id="nErr" style="margin-top:10px;"></div>
+            </div>
+            <div class="card hidden" id="nResult">
+                <h3 id="nResultTitre">✅ Compte activé</h3>
+                <p class="muted" id="nResultInfo"></p>
+                <details id="nSecours">
+                    <summary class="muted" style="cursor:pointer;">Pas d'internet chez le stockiste ? Afficher la clé à lui envoyer</summary>
+                    <div class="keybox" id="nKey" style="margin-top:8px;"></div>
+                    <div class="row" style="margin-top:12px;">
+                        <button class="btn" id="nCopy" type="button">📋 Copier la clé</button>
+                        <button class="btn wa" id="nWa" type="button">📲 Envoyer au stockiste par WhatsApp</button>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <!-- Utilisateurs (1.7.0 : licences + comptes réunis) -->
+        <section id="v-users" class="hidden">
+            <div id="uListBox">
+                <h1>👥 Utilisateurs</h1>
+                <div class="card">
+                    <div class="row">
+                        <label class="grow">Rechercher (nom, boutique, téléphone, ville, n° de licence, code SN)<input id="uSearch" autocomplete="off"></label>
+                        <label>État
+                            <select id="uFilter">
+                                <option value="">Tous</option><option value="ok">Licence active</option><option value="warn">À renouveler</option><option value="off">Terminée</option><option value="life">À vie</option><option value="susp">Suspendus</option><option value="none">Sans licence enregistrée</option>
+                            </select>
+                        </label>
+                        <button class="btn" id="uRefresh" type="button">🔄 Actualiser</button>
+                        <button class="btn pri" id="uNew" type="button">➕ Nouvelle licence</button>
+                    </div>
+                    <div class="scroll" style="margin-top:12px;" id="uTable"></div>
+                </div>
+            </div>
+            <div id="uFiche" class="hidden"></div>
+        </section>
+
+        <!-- Messages -->
+        <section id="v-msgs" class="hidden">
+            <h1>💬 Messages</h1>
+            <div class="msgs">
+                <div class="card" style="padding:0;overflow:hidden;"><div id="mConvs" style="max-height:560px;overflow-y:auto;"></div></div>
+                <div class="card" id="mThread"><p class="muted">Choisissez une conversation, ou écrivez à un utilisateur depuis sa fiche (menu Utilisateurs).</p></div>
+            </div>
+            <div class="card"><h3>⚠️ Signalements</h3><div class="scroll" id="cReports"></div></div>
+        </section>
+
+        <!-- Réglages pour tous les stockistes (n° 45) -->
+        <section id="v-set" class="hidden">
+            <h1>📣 Pour tous les stockistes</h1>
+            <div class="card">
+                <p class="muted">Ce que vous enregistrez ici est envoyé à tous les logiciels connectés à internet (relu au moins toutes les 5 minutes). Un logiciel hors ligne garde les derniers réglages reçus. Les demandes sont signées avec votre clé éditeur.</p>
+            </div>
+            <div class="card">
+                <h3>💬 Communauté</h3>
+                <label class="chk"><input type="checkbox" id="setPresence"> Les stockistes voient qui est « en ligne » et si leurs messages sont « lus » (vous, vous le voyez toujours)</label>
+                <div class="row" style="margin-top:10px;"><button class="btn pri" id="setCommSend" type="button">Enregistrer</button></div>
+            </div>
+            <div class="card">
+                <h3>🏆 Challenges</h3>
+                <p class="muted">Un challenge = un nom, une période et un objectif en PV. Les stockistes voient la progression de chacun de leurs clients sur la période. Gardez les anciens challenges : ils forment l'historique.</p>
+                <div id="setChalList"></div>
+                <div class="row" style="margin-top:10px;">
+                    <button class="btn" id="setChalAdd" type="button">➕ Ajouter un challenge</button>
+                    <button class="btn pri" id="setChalSend" type="button">📣 Envoyer les challenges à tous les stockistes</button>
+                </div>
+            </div>
+            <div class="card">
+                <h3>🛒 Catalogue officiel</h3>
+                <p class="muted">Les produits officiels de tous les stockistes. Chez eux, le nom, les prix et les PV de ces produits sont verrouillés ; leur stock, leurs ventes et leurs propres produits ne sont jamais touchés. Un produit retiré reste chez le stockiste tant qu'il lui en reste en stock. Appliqué en arrière-plan dès que leur logiciel est connecté (moins de 5 minutes). Photo d'un nouveau produit : le stockiste peut en mettre une dans Mon Stock.</p>
+                <input id="catFiltre" placeholder="Chercher un produit…" autocomplete="off" style="margin-bottom:8px;">
+                <div class="scroll" id="catList" style="max-height:420px;"></div>
+                <div class="row" style="margin-top:10px;">
+                    <button class="btn" id="catAdd" type="button">➕ Ajouter un produit</button>
+                    <button class="btn pri" id="catSend" type="button">📣 Envoyer le catalogue à tous</button>
+                </div>
+            </div>
+            <div class="card">
+                <h3>📢 Message à tous les stockistes</h3>
+                <p class="muted">Écrit une seule fois, il s'affiche en grand dans le logiciel de <b>tous</b> les stockistes connectés (moins de 5 minutes), jusqu'à ce qu'ils cliquent « J'ai lu ». Message public : n'y mettez jamais de mot de passe ni d'information privée.</p>
+                <label>Titre <input id="anTitre" maxlength="80" placeholder="ex. Nouvelle promo voiture" style="width:100%;box-sizing:border-box;"></label>
+                <label>Message <textarea id="anTexte" rows="5" maxlength="1500" style="width:100%;box-sizing:border-box;" placeholder="Votre message…"></textarea></label>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0;">
+                    <label><input type="checkbox" id="anImportant"> Important (en rouge)</label>
+                    <label>Affiché pendant <input type="number" id="anJours" min="1" max="60" value="7" style="width:70px;"> jours</label>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn pri" id="anSend">📣 Envoyer à tous</button>
+                    <button type="button" class="btn danger" id="anStop">🗑️ Retirer le message</button>
+                </div>
+                <p class="muted" id="anEtat" style="margin-top:8px;"></p>
+            </div>
+            <div class="card">
+                <h3>🎯 Barèmes du Check-in (promos voiture, voyage…)</h3>
+                <p class="muted">À changer à chaque nouvelle promo : nom, dates (AAAA-MM-JJ), semaine avant la promo (semAvant), dernière semaine (semFin), semaine de début de la référence pour les Diamant 5+ (semRef), et pour chaque grade : groupe, grand pied, chaque pied, 2 pieds bonus, parrainage (type « d4 ») ou groupe, chaque pied, hausse (0.08 = 8 %), parrainage (type « d5 »). Envoyé à tous les logiciels connectés.</p>
+                <textarea id="ckJson" rows="14" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:Consolas,monospace;font-size:.8rem;"></textarea>
+                <div class="row" style="margin-top:8px;"><button class="btn" id="ckReset" type="button">↺ Barèmes livrés avec le logiciel</button><button class="btn pri" id="ckSend" type="button">📣 Envoyer les barèmes à tous</button></div>
+                <script type="application/json" id="checkinLivre">{"promos":[{"id":"voiture-2026","nom":"Voiture 2026-2027","debut":"2026-03-02","fin":"2027-02-28","semAvant":"202609","semFin":"202709","semRef":"202509","refTexte":"même période un an avant (202510 – 202609)","niveaux":[{"id":"d4p","nom":"Diamant 4 et moins — petite voiture","type":"d4","groupe":60000,"grand":20000,"pied":15000,"bonus":40000,"parrainage":2000},{"id":"d4g","nom":"Diamant 4 et moins — grande voiture","type":"d4","groupe":120000,"grand":50000,"pied":35000,"bonus":70000,"parrainage":3000},{"id":"d5p","nom":"Diamant 5 et plus — petite voiture","type":"d5","groupe":110000,"pied":30000,"hausse":0.08,"parrainage":3500},{"id":"d5g","nom":"Diamant 5 et plus — grande voiture","type":"d5","groupe":300000,"pied":100000,"hausse":0.5,"parrainage":5000},{"id":"nv","nom":"Nouveau membre (adhésion après le 02/03/2025)","type":"d4","groupe":60000,"grand":20000,"pied":15000,"bonus":40000,"parrainage":2000}]},{"id":"singapour-2026","nom":"Voyage Singapour 2026-2027","debut":"2026-10-05","fin":"2027-01-17","semAvant":"202640","semFin":"202703","semRef":"202625","refTexte":"période 202626 – 202640","niveaux":[{"id":"d4","nom":"Diamant 4 et moins","type":"d4","groupe":23000,"grand":10000,"pied":5000,"bonus":13000,"parrainage":2000},{"id":"d5","nom":"Diamant 5","type":"d5","groupe":30000,"pied":10000,"hausse":0.02,"parrainage":1680},{"id":"d6","nom":"Diamant 6 et plus","type":"d5","groupe":60000,"pied":20000,"hausse":0.02,"parrainage":800}]}]}</script>
+            </div>
+            <div class="card">
+                <h3>🆕 Publier une mise à jour du logiciel</h3>
+                <p class="muted"><b>Le plus simple :</b> quand une nouvelle version est prête, elle apparaît toute seule en haut du <b>Tableau de bord</b> avec le bouton « Publier pour tous ». Le formulaire ci-dessous sert seulement à publier une version à la main.</p>
+                <p class="muted">À la main : 1) Mettez le fichier d'installation (.exe) sur la page « Releases » du dépôt GitHub public et copiez le <b>lien direct du fichier .exe</b> (un lien Google Drive ne permet pas la mise à jour automatique). 2) Remplissez la version (ex. 1.6.0) et le lien. 3) Pour tester d'abord, mettez le n° de votre licence de test, puis cliquez « ✅ Activer pour tous » quand le test est bon. Le bouton « 🚀 Lancer la mise à jour » des stockistes télécharge et installe tout seul ; leurs données sont conservées.</p>
+                <div class="row">
+                    <label>Version<input id="uVer" autocomplete="off" placeholder="ex. 1.6.0" style="width:110px;"></label>
+                    <label class="grow">Lien de téléchargement (https://…)<input id="uLien" autocomplete="off" placeholder="https://github.com/…/releases/download/…/Longrich.Pro.-.Installation.1.6.0.exe"></label>
+                </div>
+                <div class="row">
+                    <label>N° de licence de test (facultatif)<input id="uTest" autocomplete="off" placeholder="ex. LIC-2026-0001" style="width:170px;"></label>
+                    <label class="grow">Nouveautés (affichées aux stockistes)<textarea id="uNotes" rows="3" maxlength="2000" style="width:100%;box-sizing:border-box;"></textarea></label>
+                </div>
+                <div class="row">
+                    <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" id="uOblig"> Mise à jour importante (message en rouge, sans « Plus tard »)</label>
+                    <button class="btn pri" id="uPub" type="button">📣 Publier</button>
+                </div>
+                <div class="ok" id="uMsg" style="margin-top:8px;"></div>
+                <div class="scroll" id="uList" style="margin-top:10px;"></div>
+            </div>
+        </section>
+
+        <!-- Sauvegarde -->
+        <section id="v-save" class="hidden">
+            <h1>🛡️ Sécurité et sauvegarde</h1>
+            <div class="card">
+                <h3>Données d'administration</h3>
+                <p class="muted">Licences délivrées et fiches des utilisateurs sont enregistrées dans ce navigateur et, chiffrées, en ligne : vous les retrouvez sur votre téléphone. Faites quand même une sauvegarde de temps en temps (clé USB).</p>
+                <div class="row">
+                    <button class="btn pri" id="sExport" type="button">💾 Sauvegarder (fichier)</button>
+                    <button class="btn" id="sCsv" type="button">📄 Liste des licences (Excel / CSV)</button>
+                    <label class="btn" style="flex-direction:row;cursor:pointer;">📂 Restaurer une sauvegarde<input type="file" id="sImport" accept=".json" style="display:none"></label>
+                </div>
+                <div class="ok" id="sMsg" style="margin-top:8px;"></div>
+                <p class="muted" id="syncEtat" style="margin-top:6px;"></p>
+            </div>
+            <div class="card">
+                <h3>Clé éditeur</h3>
+                <div class="warnbox">Votre clé éditeur permet de fabriquer les licences. <b>Si vous la perdez, vous ne pourrez plus en fabriquer</b> (il faudrait une nouvelle version du logiciel).
+                    Gardez la copie protégée en lieu sûr (clé USB + WhatsApp à vous-même). Ne donnez jamais la clé ni votre code.</div>
+                <div class="row" style="margin-top:12px;">
+                    <button class="btn gold" id="sKeyBackup" type="button">🔐 Télécharger la copie protégée de ma clé</button>
+                </div>
+                <h3 style="margin-top:18px;">Changer le code administrateur</h3>
+                <div class="row">
+                    <label>Code actuel<input type="password" id="cOld" autocomplete="current-password"></label>
+                    <label>Nouveau code<input type="password" id="cNew1" autocomplete="new-password"></label>
+                    <label>Confirmer<input type="password" id="cNew2" autocomplete="new-password"></label>
+                    <button class="btn" id="cGo" type="button">Changer</button>
+                </div>
+                <div class="err" id="kMsg" style="margin-top:8px;"></div>
+            </div>
+        </section>
+
+        <!-- n° 62 : coffre à mots de passe -->
+        <section id="v-coffre" class="hidden">
+            <h1>🔐 Coffre à mots de passe</h1>
+            <p class="muted">Chiffré avec votre clé éditeur : illisible pour le serveur, pour Claude et pour toute personne sans votre clé + votre code. Disponible sur votre PC et votre téléphone. Votre cahier reste la copie de secours.</p>
+            <div class="card" id="cfVerrou">
+                <label>Retapez votre code administrateur pour ouvrir le coffre (3 minutes)
+                    <input type="password" id="cfCode" autocomplete="current-password"></label>
+                <button class="btn pri" id="cfOuvrir" type="button" style="margin-top:8px;">Ouvrir le coffre</button>
+            </div>
+            <div id="cfContenu" class="hidden">
+                <div id="cfListe"></div>
+                <div class="card">
+                    <h3>Ajouter un mot de passe</h3>
+                    <div class="row">
+                        <label>Nom (ex. Base Supabase)<input id="cfNom" maxlength="80"></label>
+                        <label>Identifiant (facultatif)<input id="cfId" maxlength="120" autocomplete="off"></label>
+                        <label>Mot de passe<input type="password" id="cfMdp" maxlength="500" autocomplete="new-password"></label>
+                    </div>
+                    <label>Note (facultatif)<textarea id="cfNote" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;"></textarea></label>
+                    <button class="btn pri" id="cfAjout" type="button" style="margin-top:8px;">➕ Ajouter au coffre</button>
+                </div>
+            </div>
+            <div class="err" id="cfErr"></div>
+        </section>
+    </main>
+    <div class="ok" id="setMsg"></div>
+</div>
+
+<!-- Catalogue livré avec le logiciel : point de départ du catalogue officiel. Recopié par « node tools/catalogue-admin.js » -->
+<script type="application/json" id="catalogueLivre">[{"code":"chabd013b","nom":"Cordyceps Militaris & Black Ginger (250ml)","pv":2,"achat":2600,"membre":2800,"detail":3500,"gamme":"sante"},{"code":"chabb040f","nom":"WINE (500ml)","pv":9,"achat":12000,"membre":12500,"detail":15000,"gamme":"sante"},{"code":"chaad107a","nom":"Vitamin C Tablets","pv":8,"achat":10000,"membre":10500,"detail":12500,"gamme":"sante"},{"code":"chaad106a","nom":"Milk Flavored Calcium Chewables","pv":11,"achat":10800,"membre":11000,"detail":13000,"gamme":"sante"},{"code":"chaad070g","nom":"Arthro SupReviver (60 tablets)","pv":20,"achat":19200,"membre":20000,"detail":24000,"gamme":"sante"},{"code":"chaab067j","nom":"MENGQIAN","pv":20,"achat":24000,"membre":25000,"detail":30000,"gamme":"sante"},{"code":"chaab065i","nom":"LIBAO","pv":20,"achat":24000,"membre":25000,"detail":30000,"gamme":"sante"},{"code":"chaaa099a","nom":"Prebiotic Soy Germ Powder (Prébiotique)","pv":6.5,"achat":8500,"membre":9000,"detail":11000,"gamme":"sante"},{"code":"chaaa078c","nom":"Cordyceps Coffee (10 sticks)","pv":4,"achat":5000,"membre":5500,"detail":7000,"gamme":"sante"},{"code":"cdaab084c","nom":"SHAJI (BERRY OIL)","pv":30,"achat":30000,"membre":30500,"detail":35500,"gamme":"sante"},{"code":"cdaab070e","nom":"Cordyceps militaris (60 capsules)","pv":70,"achat":72000,"membre":72500,"detail":87500,"gamme":"sante"},{"code":"cdaaa006j","nom":"BaoHeTang Green Tea","pv":5,"achat":6000,"membre":6500,"detail":8000,"gamme":"sante"},{"code":"cdaaa005j","nom":"Brown Tea","pv":5,"achat":6000,"membre":6500,"detail":8000,"gamme":"sante"},{"code":"cdaaa004k","nom":"BaoHeTang Sliming Tea","pv":5,"achat":6000,"membre":6500,"detail":8000,"gamme":"sante"},{"code":"chbzz648c","nom":"Travel Kit","pv":0.5,"achat":750,"membre":1000,"detail":1500,"gamme":"autre"},{"code":"chbha113a","nom":"Golden Olive Bath Oil (1 L)","pv":8,"achat":9000,"membre":9500,"detail":11000,"gamme":"autre"},{"code":"chbga184a","nom":"Anti-mosquito Spray (195ml)","pv":3.5,"achat":3600,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"chbec006o","nom":"Bamboo Carbon Whitening Soap (100g)","pv":6,"achat":6000,"membre":6500,"detail":8000,"gamme":"autre"},{"code":"chbcc668c","nom":"Snake Oil Treatment Serum No.1 (120ml)","pv":3.5,"achat":4500,"membre":5000,"detail":6000,"gamme":"autre"},{"code":"chbcc604c","nom":"Rejuvenating Body Lotion (165ml)","pv":3.8,"achat":3800,"membre":4500,"detail":5500,"gamme":"autre"},{"code":"chbcc463i","nom":"Snake Oil (80ml)","pv":3,"achat":3400,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"chbcc406h","nom":"Body Cream (SOD Milk)","pv":4,"achat":4200,"membre":4500,"detail":5500,"gamme":"autre"},{"code":"chbbd170d","nom":"White Tea Dandruff Control Shampoo","pv":3.2,"achat":3200,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"chbbd080k","nom":"Cleansing 2in1 Shampoo (300ml)","pv":6,"achat":6300,"membre":6500,"detail":8000,"gamme":"autre"},{"code":"c8031400028","nom":"Herbal Cooling & Refreshing Skin Gel","pv":3,"achat":3800,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"c8020300095","nom":"Snake Brightening Shower Gel (380ml)","pv":6,"achat":6600,"membre":7000,"detail":9000,"gamme":"autre"},{"code":"c4060400010","nom":"Bezoar Body Spray (60ml)","pv":1,"achat":1200,"membre":1500,"detail":2000,"gamme":"autre"},{"code":"c4031400021","nom":"Antiperspirant Dew (50ml)","pv":3.5,"achat":3300,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"c4031000029","nom":"Hand Cream (100g)","pv":3.5,"achat":3600,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"c4020300110","nom":"Herbal Moisturizing Body Wash","pv":6,"achat":6600,"membre":6700,"detail":8000,"gamme":"autre"},{"code":"c4010500007","nom":"Mouth Freshener (15g)","pv":3,"achat":3000,"membre":3000,"detail":4000,"gamme":"autre"},{"code":"c401010175","nom":"Anticavity Toothpaste for kids","pv":1,"achat":1800,"membre":2000,"detail":3000,"gamme":"autre"},{"code":"c4010100105","nom":"White Tea Toothpaste (100g)","pv":1.2,"achat":1800,"membre":2000,"detail":3000,"gamme":"autre"},{"code":"c4010100104","nom":"Toothpaste (200g)","pv":3.5,"achat":3600,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"cjcac018b","nom":"Magnetic Sanitary Napkin (Night Use)","pv":50,"achat":54000,"membre":56000,"detail":67000,"gamme":"autre"},{"code":"cjcac015c","nom":"Magnetic Sanitary Napkin (Panty Liner)","pv":50,"achat":54000,"membre":56000,"detail":67000,"gamme":"autre"},{"code":"cjcac008c","nom":"Magnetic Sanitary Napkin (Mixed)","pv":50,"achat":54000,"membre":56000,"detail":67000,"gamme":"autre"},{"code":"chczz001b","nom":"Napkin Demo Kit","pv":0,"achat":20000,"membre":21000,"detail":25000,"gamme":"autre"},{"code":"cxaac276a","nom":"Baby Toothbrush","pv":0.7,"achat":1000,"membre":1000,"detail":1500,"gamme":"autre"},{"code":"chczz108b","nom":"Toothbrush H101 (Crystal Diamond)","pv":1,"achat":1000,"membre":1000,"detail":1500,"gamme":"autre"},{"code":"tzzh1284","nom":"Sachet plastique (100 pcs)","pv":4,"achat":7000,"membre":8000,"detail":10000,"gamme":"autre"},{"code":"c5090477","nom":"PH Reagent and Chrome Card","pv":0,"achat":600,"membre":1000,"detail":1500,"gamme":"autre"},{"code":"chazz052c","nom":"FUJIAN CUP (Gobelet Alcalin)","pv":45,"achat":48000,"membre":50000,"detail":60000,"gamme":"autre"},{"code":"det-serviette-mauve","nom":"Serviette hygiénique détail (paquet mauve)","pv":0,"achat":0,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"det-serviette-bleu","nom":"Serviette hygiénique détail (paquet bleu)","pv":0,"achat":0,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"det-serviette-rose","nom":"Serviette hygiénique détail (paquet rose)","pv":0,"achat":0,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"det-protege-vert","nom":"Protège-slip détail (paquet vert)","pv":0,"achat":0,"membre":4000,"detail":5000,"gamme":"autre"}]</script>
+<script>
+(function () {
+    'use strict';
+    // Cle publique integree dans le logiciel distribue : la cle chargee doit lui correspondre
+    var EXPECTED_PUBLIC = { x: 'jOc4l8S_60IH3_j7_FNYRb1_CBuv_E8XkaGXnSExMxQ', y: 'uFf0S1yqSKGhW-K5aVOWVNhjHTjrbzfupa6tWNUH2Mk' };
+    var K = { key: 'lradmin_key', lic: 'lradmin_licences', rep: 'lradmin_rapports', seq: 'lradmin_seq', fiche: 'lradmin_fiches', coffre: 'lradmin_coffre', sync: 'lradmin_sync' };
+    var ITER = 250000;
+    var $ = function (id) { return document.getElementById(id); };
+    var signKey = null;     // CryptoKey de signature, en memoire seulement
+    var dataKey = null;     // n° 62 : clé AES des données admin (dérivée de la clé éditeur), en mémoire seulement
+    var coffre = null;      // n° 62 : coffre à mots de passe déchiffré, en mémoire seulement
+    var pendingPlain = null; // cle en clair chargee pendant la premiere utilisation
+    var pendingProtected = null;
+
+    // ------------------------------------------------------------------ outils
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function read(k, f) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? f : v; } catch (e) { return f; } }
+    function write(k, v) { localStorage.setItem(k, JSON.stringify(v)); if (k === K.lic || k === K.rep || k === K.seq || k === K.fiche || k === K.coffre) aSynchroniser(); }
+    function money(v) { return new Intl.NumberFormat('fr-FR').format(Math.round(Number(v) || 0)).replace(/[  ]/g, ' ') + ' FCFA'; }
+    function nb(v) { return new Intl.NumberFormat('fr-FR').format(Math.round(Number(v) || 0)).replace(/[  ]/g, ' '); }
+    function ymd(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+    function dateFr(v) { if (!v) return ''; var d = new Date(String(v).length <= 10 ? v + 'T12:00:00' : v); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR'); }
+    function normTel(t) { t = String(t || '').replace(/\D/g, ''); if (t.length === 12 && t.indexOf('221') === 0) t = t.slice(3); return t; }
+    function fmtTel(t) { t = normTel(t); return t.length === 9 ? t.replace(/(\d{2})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4') : t; }
+    function normMachine(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+    function fmtMachine(c) {
+        var n = normMachine(c), pre = '';
+        if (/^WEB[A-Z0-9]{12}$/.test(n)) { pre = 'WEB-'; n = n.slice(3); }
+        return pre + (n.match(/.{1,4}/g) ? n.match(/.{1,4}/g).join('-') : n);
+    }
+    function b64u(bytes) { var s = ''; bytes = new Uint8Array(bytes); for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+    function b64uText(t) { return b64u(new TextEncoder().encode(t)); }
+    function fromB64(s) { var bin = atob(s); var out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+    function toB64(bytes) { var s = ''; bytes = new Uint8Array(bytes); for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
+    function download(name, text, type) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: type || 'application/json' }));
+        a.download = name; document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    }
+    function readFile(file) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsText(file); }); }
+
+    // ------------------------------------------------------------------ chiffrement de la cle
+    function deriveKey(code, salt, iter) {
+        return crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+            return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        });
+    }
+    function protect(privJwk, code) {
+        var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+        return deriveKey(code, salt, ITER).then(function (k) {
+            return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(privJwk)));
+        }).then(function (ct) {
+            return { format: 'longrich-cle-editeur-protegee', version: 1, iter: ITER, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct),
+                publicKey: { kty: 'EC', crv: 'P-256', x: privJwk.x, y: privJwk.y }, createdAt: new Date().toISOString() };
+        });
+    }
+    function unprotect(blob, code) {
+        return deriveKey(code, fromB64(blob.salt), blob.iter || ITER).then(function (k) {
+            return crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(blob.iv) }, k, fromB64(blob.ct));
+        }).then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
+    }
+    function matchesExpected(jwk) { return jwk && jwk.x === EXPECTED_PUBLIC.x && jwk.y === EXPECTED_PUBLIC.y; }
+    function loadSignKey(privJwk) {
+        var dk = crypto.subtle.importKey('raw', fromB64(privJwk.d.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((privJwk.d.length + 3) % 4)), 'HKDF', false, ['deriveKey']).then(function (base) {
+            return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode('StockPro-admin-donnees'), info: new TextEncoder().encode('v1') },
+                base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        });
+        return Promise.all([crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: privJwk.x, y: privJwk.y, d: privJwk.d }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), dk])
+            .then(function (k) { signKey = k[0]; dataKey = k[1]; });
+    }
+
+    // ------------------------------------------------------------------ ecran de verrou
+    function showLock() {
+        signKey = null; dataKey = null; coffre = null;
+        $('appScreen').classList.add('hidden');
+        $('lockScreen').classList.remove('hidden');
+        ['setupStep1', 'setupStep2', 'setupStep2b', 'unlockStep'].forEach(function (id) { $(id).classList.add('hidden'); });
+        if (!(window.crypto && crypto.subtle)) { $('cryptoErr').textContent = 'Ce navigateur ne permet pas le chiffrement. Ouvrez ce fichier avec Microsoft Edge ou Google Chrome.'; return; }
+        if (read(K.key, null)) { $('unlockStep').classList.remove('hidden'); $('unlockCode').value = ''; setTimeout(function () { $('unlockCode').focus(); }, 50); }
+        else $('setupStep1').classList.remove('hidden');
+    }
+
+    $('setupFile').addEventListener('change', function () {
+        var f = this.files[0];
+        $('setupErr1').textContent = '';
+        if (!f) return;
+        readFile(f).then(function (txt) {
+            var data; try { data = JSON.parse(txt); } catch (e) { throw new Error('Ce fichier n\'est pas une clé éditeur.'); }
+            if (data.format === 'longrich-cle-editeur' && data.privateKey && data.privateKey.d) {
+                if (!matchesExpected(data.privateKey)) throw new Error('Cette clé ne correspond pas au logiciel distribué : les licences fabriquées avec elle seraient refusées.');
+                pendingPlain = data.privateKey;
+                $('setupKeyOk').textContent = '✅ Clé éditeur reconnue.';
+                $('setupStep1').classList.add('hidden'); $('setupStep2').classList.remove('hidden');
+                $('setupCode1').focus();
+            } else if (data.format === 'longrich-cle-editeur-protegee' && data.ct) {
+                if (!matchesExpected(data.publicKey)) throw new Error('Cette clé ne correspond pas au logiciel distribué.');
+                pendingProtected = data;
+                $('setupStep1').classList.add('hidden'); $('setupStep2b').classList.remove('hidden');
+                $('setupProtCode').focus();
+            } else throw new Error('Ce fichier n\'est pas une clé éditeur Stock Pro.');
+        }).catch(function (e) { $('setupErr1').textContent = e.message; });
+    });
+
+    $('setupSave').addEventListener('click', function () {
+        var c1 = $('setupCode1').value, c2 = $('setupCode2').value;
+        if (c1.length < 10) { $('setupErr2').textContent = 'Le code doit faire au moins 10 caractères.'; return; }
+        if (c1 !== c2) { $('setupErr2').textContent = 'Les deux codes ne sont pas identiques.'; return; }
+        $('setupSave').disabled = true;
+        protect(pendingPlain, c1).then(function (blob) {
+            write(K.key, blob);
+            return loadSignKey(pendingPlain).then(function () {
+                pendingPlain = null;
+                download('cle-editeur-protegee.json', JSON.stringify(blob, null, 1));
+                alert('Votre clé est maintenant protégée par votre code.\n\nUne copie protégée « cle-editeur-protegee.json » vient d\'être téléchargée : gardez-la en lieu sûr (clé USB, WhatsApp à vous-même).\n\nVous pouvez ensuite supprimer le fichier non protégé « cle-editeur-longrich.json ».');
+                enterApp();
+            });
+        }).catch(function () { $('setupErr2').textContent = 'Erreur pendant la protection de la clé.'; }).then(function () { $('setupSave').disabled = false; });
+    });
+
+    $('setupProtOk').addEventListener('click', function () {
+        unprotect(pendingProtected, $('setupProtCode').value).then(function (jwk) {
+            write(K.key, pendingProtected);
+            pendingProtected = null;
+            if ($('setupProtCode').value.length < 10) return codeTropCourt(jwk);
+            return loadSignKey(jwk).then(enterApp);
+        }).catch(function () { $('setupErr2b').textContent = 'Code incorrect.'; });
+    });
+
+    // n° 62 : l'admin peut s'ouvrir sur un téléphone -> code d'au moins 10 caractères (un téléphone volé ne doit pas suffire)
+    function codeTropCourt(jwk) {
+        pendingPlain = jwk;
+        ['setupStep1', 'setupStep2b', 'unlockStep'].forEach(function (id) { $(id).classList.add('hidden'); });
+        $('setupKeyOk').textContent = '🔒 Sécurité renforcée : votre code est trop court. Choisissez un nouveau code d\'au moins 10 caractères (notez-le dans votre cahier).';
+        $('setupStep2').classList.remove('hidden'); $('setupCode1').value = ''; $('setupCode2').value = ''; $('setupCode1').focus();
+    }
+    var fails = 0;
+    function tryUnlock() {
+        var blob = read(K.key, null);
+        $('unlockBtn').disabled = true;
+        unprotect(blob, $('unlockCode').value).then(function (jwk) { fails = 0; if ($('unlockCode').value.length < 10) return codeTropCourt(jwk); return loadSignKey(jwk).then(enterApp); })
+            .catch(function () {
+                fails++;
+                $('unlockErr').textContent = 'Code incorrect.' + (fails >= 3 ? ' Patientez quelques secondes.' : '');
+                return new Promise(function (r) { setTimeout(r, fails >= 3 ? 4000 : 600); });
+            }).then(function () { $('unlockBtn').disabled = false; });
+    }
+    $('unlockBtn').addEventListener('click', tryUnlock);
+    $('unlockCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });
+    [['setupCode2', 'setupSave'], ['setupProtCode', 'setupProtOk']].forEach(function (p) {
+        $(p[0]).addEventListener('keydown', function (e) { if (e.key === 'Enter') $(p[1]).click(); });
+    });
+    $('unlockReset').addEventListener('click', function () {
+        if (!confirm('Charger un autre fichier de clé ?\n\nLa clé protégée enregistrée dans ce navigateur sera remplacée (vos licences et rapports sont conservés).')) return;
+        localStorage.removeItem(K.key);
+        showLock();
+    });
+    $('lockBtn').addEventListener('click', showLock);
+
+    // ------------------------------------------------------------------ navigation
+    function enterApp() {
+        adminCall('ouverture').catch(function () { /* hors ligne */ });
+        synchroniser();
+        $('lockScreen').classList.add('hidden');
+        $('appScreen').classList.remove('hidden');
+        show('dash');
+    }
+    var curView = 'dash';
+    function show(view) {
+        curView = view;
+        Array.prototype.forEach.call(document.querySelectorAll('.side [data-view]'), function (b) { b.classList.toggle('active', b.dataset.view === view); });
+        ['dash', 'new', 'users', 'msgs', 'set', 'save', 'coffre'].forEach(function (v) { $('v-' + v).classList.toggle('hidden', v !== view); });
+        if (view === 'set') { if (commData) renderSettings(); else loadComm().then(renderSettings); }
+        else if (!commData && view !== 'new' && view !== 'save' && view !== 'coffre') loadComm();
+        if (view === 'dash') renderDash();
+        if (view === 'coffre') renderCoffre();
+        if (view === 'users') { if (ficheTel) renderFiche(); else renderUsers(); }
+        if (view === 'msgs') { if (convData) renderConvs(); loadConvs(); }
+        if (view === 'new' && !$('nDebut').value) resetForm();
+        window.scrollTo(0, 0);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.side [data-view]'), function (b) {
+        b.addEventListener('click', function () { show(b.dataset.view); });
+    });
+
+    // ------------------------------------------------------------------ n° 62 : synchro chiffrée PC <-> téléphone
+    // Tout (licences, rapports, fiches, numéro, coffre) est chiffré ici avec dataKey ; le serveur ne garde qu'un bloc illisible.
+    // Versions : on n'écrase jamais une version plus récente ; si deux appareils ont changé, on fusionne (rien n'est perdu).
+    function chiffrer(obj) {
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, dataKey, new TextEncoder().encode(JSON.stringify(obj))).then(function (ct) {
+            var all = new Uint8Array(12 + ct.byteLength); all.set(iv); all.set(new Uint8Array(ct), 12); return 'LRAD1.' + toB64(all);
+        });
+    }
+    function dechiffrer(blob) {
+        var all = fromB64(blob.slice(6));
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, dataKey, all.slice(12)).then(function (p) { return JSON.parse(new TextDecoder().decode(p)); });
+    }
+    function etatSync() { var s = read(K.sync, null); return s && typeof s === 'object' ? s : { version: 0, sale: true }; }
+    var syncT = null, syncEnCours = null;
+    function aSynchroniser() {
+        var s = etatSync(); if (!s.sale) { s.sale = true; localStorage.setItem(K.sync, JSON.stringify(s)); }
+        clearTimeout(syncT); syncT = setTimeout(synchroniser, 3000);
+    }
+    function instantane() {
+        return { licences: licences(), rapports: reports(), fiches: fiches(), seq: read(K.seq, null), coffre: read(K.coffre, null) };
+    }
+    function fusionner(d) { // même règle que « Restaurer une sauvegarde » : on ajoute ce qui manque, on n'efface rien
+        var lic = licences(), ids = {}; lic.forEach(function (l) { ids[l.id] = true; });
+        (d.licences || []).forEach(function (l) { if (l && l.id && !ids[l.id]) { lic.push(l); ids[l.id] = true; } });
+        var rep = reports(), keys = {}; rep.forEach(function (r) { keys[reportKey(r) + r.genereLe] = true; });
+        (d.rapports || []).forEach(function (r) { if (r && !keys[reportKey(r) + r.genereLe]) rep.push(r); });
+        var fi = fiches(); Object.keys(d.fiches || {}).forEach(function (t) { if (!fi[t] && d.fiches[t] && typeof d.fiches[t] === 'object') fi[t] = d.fiches[t]; });
+        localStorage.setItem(K.lic, JSON.stringify(lic)); localStorage.setItem(K.rep, JSON.stringify(rep)); localStorage.setItem(K.fiche, JSON.stringify(fi));
+        var seq = read(K.seq, null);
+        if (d.seq && (!seq || (d.seq.annee === seq.annee && d.seq.n > seq.n) || d.seq.annee > seq.annee)) localStorage.setItem(K.seq, JSON.stringify(d.seq));
+        return dechiffrerCoffreLocal().then(function (mien) {
+            return d.coffre && d.coffre.startsWith && d.coffre.startsWith('LRAD1.') ? dechiffrer(d.coffre).then(function (autre) {
+                var vus = {}; mien.forEach(function (e) { vus[e.id] = true; });
+                autre.forEach(function (e) { if (e && e.id && !vus[e.id]) mien.push(e); });
+                return chiffrer(mien).then(function (c) { localStorage.setItem(K.coffre, JSON.stringify(c)); coffre = null; });
+            }) : null;
+        });
+    }
+    function remplacer(d) {
+        localStorage.setItem(K.lic, JSON.stringify(d.licences || [])); localStorage.setItem(K.rep, JSON.stringify(d.rapports || []));
+        localStorage.setItem(K.fiche, JSON.stringify(d.fiches || {}));
+        if (d.seq) localStorage.setItem(K.seq, JSON.stringify(d.seq));
+        if (d.coffre) localStorage.setItem(K.coffre, JSON.stringify(d.coffre)); else localStorage.removeItem(K.coffre);
+        coffre = null;
+    }
+    function synchroniser() {
+        if (!dataKey || !navigator.onLine) return Promise.resolve();
+        if (syncEnCours) return syncEnCours;
+        syncEnCours = adminCall('donnees_lire').then(function (j) {
+            var s = etatSync(), d = j.donnees;
+            var suite = Promise.resolve(false);
+            if (d && d.version > s.version) suite = dechiffrer(d.blob).then(function (o) {
+                if (s.sale) return fusionner(o).then(function () { return true; });
+                remplacer(o); s = { version: d.version, sale: false }; localStorage.setItem(K.sync, JSON.stringify(s)); return false;
+            });
+            return suite.then(function (aEnvoyer) {
+                var base = d ? d.version : 0;
+                if (!aEnvoyer && !etatSync().sale) return;
+                return chiffrer(instantane()).then(function (blob) { return adminCall('donnees_ecrire', { base: base, blob: blob }); }).then(function (r) {
+                    if (r.conflit) { syncEnCours = null; return synchroniser(); }
+                    localStorage.setItem(K.sync, JSON.stringify({ version: r.version, sale: false }));
+                });
+            });
+        }).then(function () { $('syncEtat') && ($('syncEtat').textContent = '☁️ Synchronisé avec vos autres appareils (' + new Date().toLocaleTimeString('fr-FR') + ').'); if (curView === 'dash') renderDash(); if (curView === 'coffre') renderCoffre(); },
+            function (e) { $('syncEtat') && ($('syncEtat').textContent = '⚠️ Synchronisation impossible : ' + e.message); })
+            .then(function () { syncEnCours = null; });
+        return syncEnCours;
+    }
+
+    // ------------------------------------------------------------------ n° 62 : coffre à mots de passe (chiffré, jamais en clair sur le disque)
+    function dechiffrerCoffreLocal() {
+        var c = read(K.coffre, null);
+        return c ? dechiffrer(c).then(function (x) { return Array.isArray(x) ? x : []; }) : Promise.resolve([]);
+    }
+    function enregistrerCoffre() { return chiffrer(coffre).then(function (c) { write(K.coffre, c); }); }
+    var coffreVisibleJusqua = 0;
+    function renderCoffre() {
+        var ouvert = Date.now() < coffreVisibleJusqua;
+        $('cfVerrou').classList.toggle('hidden', ouvert); $('cfContenu').classList.toggle('hidden', !ouvert);
+        if (!ouvert) { coffre = null; $('cfListe').innerHTML = ''; $('cfCode').value = ''; return; }
+        (coffre ? Promise.resolve(coffre) : dechiffrerCoffreLocal()).then(function (liste) {
+            coffre = liste;
+            $('cfListe').innerHTML = coffre.length ? coffre.map(function (e, i) {
+                return '<div class="card" style="margin:8px 0;padding:12px;"><b>' + esc(e.nom) + '</b>' + (e.identifiant ? ' <span class="muted">— ' + esc(e.identifiant) + '</span>' : '') +
+                    '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><code data-cfmdp="' + i + '" style="background:rgba(127,127,127,.15);padding:4px 8px;border-radius:6px;">••••••••</code>' +
+                    '<button class="btn sm" type="button" data-cfvoir="' + i + '">👁 Voir</button><button class="btn sm" type="button" data-cfcopie="' + i + '">📋 Copier</button>' +
+                    '<button class="btn sm danger" type="button" data-cfsuppr="' + i + '">Supprimer</button></div>' + (e.note ? '<div class="muted" style="margin-top:6px;white-space:pre-line;">' + esc(e.note) + '</div>' : '') + '</div>';
+            }).join('') : '<p class="muted">Coffre vide. Ajoutez votre premier mot de passe ci-dessous.</p>';
+        }).catch(function () { $('cfListe').innerHTML = '<p class="err">Coffre illisible avec cette clé.</p>'; });
+    }
+    $('cfOuvrir').addEventListener('click', function () {
+        unprotect(read(K.key, null), $('cfCode').value).then(function () { coffreVisibleJusqua = Date.now() + 3 * 60000; $('cfErr').textContent = ''; renderCoffre(); setTimeout(function () { if (curView === 'coffre') renderCoffre(); }, 3 * 60000 + 500); },
+            function () { $('cfErr').textContent = 'Code incorrect.'; });
+    });
+    $('cfCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('cfOuvrir').click(); });
+    $('cfAjout').addEventListener('click', function () {
+        var nom = $('cfNom').value.trim(), mdp = $('cfMdp').value;
+        if (!nom || !mdp) { $('cfErr').textContent = 'Il faut au moins un nom et un mot de passe.'; return; }
+        coffre.push({ id: 'C' + Date.now() + Math.random().toString(36).slice(2, 6), nom: nom.slice(0, 80), identifiant: $('cfId').value.trim().slice(0, 120), mdp: mdp.slice(0, 500), note: $('cfNote').value.trim().slice(0, 500), at: new Date().toISOString() });
+        enregistrerCoffre().then(function () { ['cfNom', 'cfId', 'cfMdp', 'cfNote'].forEach(function (id) { $(id).value = ''; }); $('cfErr').textContent = ''; renderCoffre(); });
+    });
+    $('cfListe').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b || !coffre) return;
+        if (b.dataset.cfvoir) { var c = $('cfListe').querySelector('[data-cfmdp="' + b.dataset.cfvoir + '"]'); c.textContent = c.textContent === '••••••••' ? coffre[+b.dataset.cfvoir].mdp : '••••••••'; }
+        if (b.dataset.cfcopie) { navigator.clipboard.writeText(coffre[+b.dataset.cfcopie].mdp).then(function () { b.textContent = '✅ Copié (30 s)'; setTimeout(function () { navigator.clipboard.writeText(' ').catch(function () {}); b.textContent = '📋 Copier'; }, 30000); }); }
+        if (b.dataset.cfsuppr && confirm('Supprimer « ' + coffre[+b.dataset.cfsuppr].nom + ' » du coffre ?')) { coffre.splice(+b.dataset.cfsuppr, 1); enregistrerCoffre().then(renderCoffre); }
+    });
+
+    // ------------------------------------------------------------------ communaute en ligne
+    var SERVEUR = { url: 'https://mzufulmnfaqwuticzspx.supabase.co', key: 'sb_publishable_MmlgP_XplQ5J6wU4LYWOog_5We3cwHr' };
+    var commData = null;
+    function adminCall(op, args) {
+        if (!signKey) return Promise.reject(new Error('Outil verrouillé.'));
+        var data = JSON.stringify({ op: op, args: args || {}, ts: Date.now() });
+        return crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signKey, new TextEncoder().encode('LRADM1.' + data)).then(function (sig) {
+            return fetch(SERVEUR.url + '/functions/v1/inscription', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SERVEUR.key },
+                body: JSON.stringify({ action: 'admin', data: data, sig: b64u(sig) })
+            });
+        }).then(function (r) { return r.json(); }, function () { throw new Error('Pas de connexion internet (ou serveur injoignable).'); }).then(function (j) {
+            if (!j || !j.ok) throw new Error((j && j.error) || 'Erreur du serveur.');
+            return j;
+        });
+    }
+    function cMsg(t, err) { if (t) setMsg(t, err); }
+    var commLoading = null;
+    function loadComm() {
+        if (commLoading) return commLoading;
+        commLoading = adminCall('comptes').then(function (j) { commData = j; renderComm(); })
+            .catch(function (e) { cMsg(e.message, true); })
+            .then(function () { commLoading = null; return loadConvs(); });
+        return commLoading;
+    }
+    function telServeur(t) { return fmtTel(String(t || '').replace(/^221/, '')); }
+    function renderComm() {
+        if (!commData) return;
+        var comptes = commData.comptes || [], sigs = commData.signalements || [];
+        var byId = {}; comptes.forEach(function (c) { byId[c.id] = c; });
+        var vers = commData.versions || [];
+        $('uList').innerHTML = vers.length ? '<table><thead><tr><th>Version</th><th>Publiée le</th><th>Nouveautés</th><th>Lien</th><th></th></tr></thead><tbody>' +
+            vers.map(function (v) {
+                return '<tr><td><b>' + esc(v.version) + '</b>' + (v.obligatoire ? ' <span class="badge b-off">Importante</span>' : '') + (v.test_licence ? ' <span class="badge b-off">En test : ' + esc(v.test_licence) + '</span>' : '') + '</td><td>' + esc(dateFr(v.created_at)) + '</td>' +
+                    '<td style="white-space:pre-line;">' + esc(v.notes || '—') + '</td><td style="word-break:break-all;">' + esc(v.lien || '—') + '</td>' +
+                    '<td style="white-space:nowrap;">' + (v.test_licence ? '<button class="btn pri" data-pourtous="' + v.id + '" type="button">✅ Activer pour tous</button> ' : '') + '<button class="btn" data-retirer="' + v.id + '" type="button">Retirer</button></td></tr>';
+            }).join('') + '</tbody></table>' : '<p class="muted">Aucune version publiée.</p>';
+        var who = function (id) { var c = byId[id]; return c ? '<a href="#" data-ufiche="' + esc(normTel(c.tel)) + '">' + esc(nomDe(c)) + '</a> <span class="muted">(' + esc(telServeur(c.tel)) + ')</span>' : '<span class="muted">compte supprimé</span>'; };
+        $('cReports').innerHTML = sigs.length ? '<table><thead><tr><th>Date</th><th>De</th><th>Contre</th><th>Motif</th><th>Message signalé</th><th></th></tr></thead><tbody>' +
+            sigs.map(function (s) {
+                return '<tr' + (s.traite ? ' style="opacity:.55"' : '') + '><td>' + esc(dateFr(s.created_at)) + '</td><td>' + who(s.auteur) + '</td><td>' + who(s.cible) + '</td><td>' + esc(s.motif) + '</td><td>' + esc(s.extrait || '—') + '</td><td>' +
+                    (s.traite ? 'Traité' : '<button class="btn" data-traiter="' + s.id + '" type="button">✓ Marquer traité</button>') + '</td></tr>';
+            }).join('') + '</tbody></table>' : '<p class="muted">Aucun signalement.</p>';
+        if (curView === 'dash') renderDash();
+        if (curView === 'users' && !ficheTel) renderUsers();
+        checkRelease();
+    }
+
+    // ---- Nouvelle version (n° 11) : la dernière « Release » du dépôt public des installateurs apparaît
+    // dans le tableau de bord ; un clic la publie (pour un test, puis pour tous). Aucune clé GitHub nécessaire.
+    var RELEASES = 'https://api.github.com/repos/rootboss301/longrich-pro-installation/releases/latest';
+    var relData = null, relAt = 0;
+    function cmpV(a, b) {
+        var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+        for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); }
+        return 0;
+    }
+    function checkRelease() {
+        if (relData && Date.now() - relAt < 10 * 60000) { renderMaj(); return; }
+        fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+            if (!j || !j.tag_name) return;
+            var a = (j.assets || []).find(function (x) { return /installation.*\.exe$/i.test(x.name); });
+            var v = String(j.tag_name).replace(/^v/i, '');
+            if (!a || !/^\d+\.\d+\.\d+$/.test(v)) return;
+            // n° 39 : empreinte SHA-256 donnée par GitHub, signée ensuite par l'éditeur -> installation automatique chez tous
+            var dg = /^sha256:([0-9a-f]{64})$/.exec(String(a.digest || ''));
+            relData = { version: v, lien: a.browser_download_url, notes: String(j.body || '').trim().slice(0, 2000), date: j.published_at, sha256: dg ? dg[1] : '' };
+            relAt = Date.now();
+            renderMaj();
+        }).catch(function () { /* hors ligne : rien à afficher */ });
+    }
+    function renderMaj() {
+        var box = $('dashMaj');
+        if (!relData || !commData) { box.classList.add('hidden'); return; }
+        var vers = commData.versions || [];
+        var meme = vers.find(function (v) { return v.version === relData.version; });
+        var plusRecente = vers.some(function (v) { return cmpV(v.version, relData.version) > 0; });
+        if (plusRecente || (meme && !meme.test_licence)) { box.classList.add('hidden'); return; }
+        box.classList.remove('hidden');
+        if (meme) {
+            box.innerHTML = '<h3>🧪 Version ' + esc(relData.version) + ' en test sur la licence ' + esc(meme.test_licence) + '</h3>' +
+                '<p class="muted">Vérifiez sur l\'ordinateur de test : ouvrir le logiciel, « Lancer la mise à jour », puis contrôler que tout va bien.</p>' +
+                '<div class="row"><button class="btn pri" type="button" data-pourtous="' + meme.id + '">✅ Le test est bon : publier pour tous</button><button class="btn" type="button" data-retirer="' + meme.id + '">Annuler cette version</button></div>';
+            return;
+        }
+        var test = read('lradmin_test', '') || '';
+        box.innerHTML = '<h3>🚀 Nouvelle version ' + esc(relData.version) + ' prête à être envoyée</h3>' +
+            '<p class="muted">Publiée le ' + esc(dateFr(relData.date)) + '. ' + (relData.sha256
+                ? 'Chez chaque stockiste connecté, elle se télécharge en arrière-plan et s\'installe toute seule à la fermeture du logiciel (jamais pendant une vente) ; leurs données sont conservées.'
+                : '⚠️ GitHub ne donne pas l\'empreinte du fichier : les stockistes devront cliquer « Lancer la mise à jour ».') + '</p>' +
+            (relData.notes ? '<div style="white-space:pre-line;background:#F8FAFC;border-radius:8px;padding:10px;margin:8px 0;">' + esc(relData.notes) + '</div>' : '') +
+            '<div class="row" style="align-items:flex-end;"><label>Licence de test (conseillé)<input id="majTest" value="' + esc(test) + '" placeholder="ex. LIC-2026-0001" style="width:170px;"></label>' +
+            '<button class="btn" type="button" data-majpub="test">🧪 Essayer d\'abord sur cette licence</button>' +
+            '<button class="btn pri" type="button" data-majpub="tous">📣 Lancer la mise à jour pour tous</button></div>' +
+            '<label style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;"><input type="checkbox" id="majOblig"> Mise à jour importante (sans « Plus tard »)</label>' +
+            '<div id="majMsg" class="ok" style="margin-top:6px;"></div>';
+    }
+    $('dashMaj').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-majpub]'); if (!b || !relData) return;
+        var test = b.dataset.majpub === 'test' ? $('majTest').value.trim() : '';
+        if (b.dataset.majpub === 'test' && !test) { $('majMsg').className = 'err'; $('majMsg').textContent = 'Tapez le n° de votre licence de test (page « Licence » de votre logiciel de test).'; return; }
+        if (!confirm(test ? 'Envoyer la version ' + relData.version + ' seulement au logiciel de la licence ' + test + ' (test) ?' : 'Envoyer la version ' + relData.version + ' à TOUS les stockistes maintenant ?')) return;
+        if (test) write('lradmin_test', test);
+        b.disabled = true;
+        var signer = relData.sha256 ? crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signKey, new TextEncoder().encode('LRMAJ1.' + relData.version + '.' + relData.sha256)).then(b64u) : Promise.resolve('');
+        signer.then(function (sig) {
+            return adminCall('publier_version', { version: relData.version, lien: relData.lien, notes: relData.notes, obligatoire: $('majOblig').checked, test_licence: test, sha256: sig ? relData.sha256 : '', sig: sig });
+        }).then(function () {
+            setMsg(test ? '✅ Version ' + relData.version + ' envoyée à la licence de test.' : '✅ Version ' + relData.version + ' envoyée à tous les stockistes.');
+            return loadComm();
+        }).catch(function (err) { b.disabled = false; $('majMsg').className = 'err'; $('majMsg').textContent = err.message; });
+    });
+    // Actions en ligne (versions, signalements, comptes) : boutons de toutes les pages
+    $('appScreen').addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.back) { show(b.dataset.back); return; }
+        var c = commData && (commData.comptes || []).find(function (x) { return x.id === (b.dataset.susp || b.dataset.suppr || b.dataset.lsusp || b.dataset.lprol); });
+        var nom = c ? nomDe(c) : '';
+        var p = null;
+        if (b.id === 'uPub') {
+            var ver = $('uVer').value.trim(), lien = $('uLien').value.trim();
+            if (!/^\d+\.\d+\.\d+$/.test(ver)) { $('uMsg').className = 'err'; $('uMsg').textContent = 'Numéro de version invalide (exemple : 1.7.0).'; return; }
+            if (lien && !/^https:\/\/\S+$/i.test(lien)) { $('uMsg').className = 'err'; $('uMsg').textContent = 'Le lien doit commencer par https://'; return; }
+            var test = $('uTest').value.trim();
+            if (!confirm('Publier la version ' + ver + ' ?\n\n' + (test ? 'Seul le logiciel avec la licence ' + test + ' la verra (test). Ensuite, cliquez « Activer pour tous ».' : 'Tous les logiciels connectés afficheront le message de mise à jour.'))) return;
+            b.disabled = true;
+            adminCall('publier_version', { version: ver, lien: lien, notes: $('uNotes').value.trim(), obligatoire: $('uOblig').checked, test_licence: test }).then(function () {
+                b.disabled = false; $('uMsg').className = 'ok'; $('uMsg').textContent = '✅ Version ' + ver + ' publiée.';
+                $('uVer').value = ''; $('uLien').value = ''; $('uNotes').value = ''; $('uTest').value = ''; $('uOblig').checked = false;
+                return loadComm();
+            }).catch(function (err) { b.disabled = false; $('uMsg').className = 'err'; $('uMsg').textContent = err.message; });
+            return;
+        }
+        if (b.dataset.pourtous) {
+            if (!confirm('Le test est bon ? Activer cette mise à jour pour tous les stockistes ?')) return;
+            p = adminCall('version_pour_tous', { id: Number(b.dataset.pourtous) });
+        } else if (b.dataset.retirer) {
+            if (!confirm('Retirer cette version ? Les logiciels n\'afficheront plus ce message.')) return;
+            p = adminCall('retirer_version', { id: Number(b.dataset.retirer) });
+        } else if (b.dataset.traiter) p = adminCall('traiter', { id: Number(b.dataset.traiter) });
+        else if (b.dataset.susp) {
+            var susp = b.dataset.val === '1';
+            if (!confirm((susp ? 'Suspendre ' : 'Réactiver ') + nom + ' dans la communauté ?\n\n' + (susp ? 'Il ne pourra plus écrire ni apparaître dans l\'annuaire. Son logiciel continue de fonctionner normalement.' : 'Il retrouve l\'accès à la communauté.'))) return;
+            p = adminCall('suspendre', { id: b.dataset.susp, suspendu: susp });
+        } else if (b.dataset.lsusp) {
+            var ls = b.dataset.val === '1';
+            if (!confirm((ls ? 'Suspendre la licence de ' : 'Réactiver la licence de ') + nom + ' ?\n\n' + (ls ? 'Ses ventes seront bloquées dès que son logiciel se connecte à internet (ses données restent consultables).' : 'Ses ventes reprennent à la prochaine vérification en ligne.'))) return;
+            p = adminCall('licence', { id: b.dataset.lsusp, action: ls ? 'suspendre' : 'reactiver' });
+        } else if (b.dataset.lprol) {
+            var fin = prompt('Nouvelle date de fin de licence pour ' + nom + ' (AAAA-MM-JJ), ou « vie » pour une licence à vie :');
+            if (fin == null) return;
+            fin = fin.trim().toLowerCase();
+            if (fin !== 'vie' && !/^\d{4}-\d{2}-\d{2}$/.test(fin)) { setMsg('Date invalide (exemple : 2027-12-31).', true); return; }
+            p = adminCall('licence', { id: b.dataset.lprol, action: 'prolonger', fin: fin === 'vie' ? null : fin });
+        } else if (b.dataset.ccompte) {
+            var lc = licences().find(function (x) { return x.id === b.dataset.ccompte; });
+            if (!lc) return;
+            p = adminCall('creer_compte', { cle: lc.key });
+        } else if (b.dataset.suppr) {
+            if (!confirm('Supprimer définitivement le compte en ligne de ' + nom + ' ?\n\nSon profil, ses conversations et ses messages seront effacés du serveur. Cela ne peut pas être annulé.\nSon logiciel continue de fonctionner ; avec une licence valide, un nouveau compte vide se recréera s\'il rouvre la Communauté.')) return;
+            p = adminCall('supprimer', { id: b.dataset.suppr });
+        }
+        if (!p) return;
+        b.disabled = true;
+        p.then(function () { setMsg('✅ C\'est fait.'); return loadComm(); }).then(function () { if (ficheTel && curView === 'users') renderFiche(); })
+            .catch(function (err) { b.disabled = false; setMsg(err.message, true); });
+    });
+
+    // ------------------------------------------------------------------ licences
+    function licences() { var l = read(K.lic, []); return Array.isArray(l) ? l : []; }
+    function etat(l) {
+        if (!l.e) return { code: 'life', label: 'À vie', cls: 'b-life', days: null };
+        var end = new Date(l.e + 'T23:59:59');
+        var days = Math.ceil((end - new Date()) / 86400000);
+        if (days < 0) return { code: 'off', label: 'Terminée', cls: 'b-off', days: days };
+        if (days <= 30) return { code: 'warn', label: 'Fin dans ' + days + ' j', cls: 'b-warn', days: days };
+        return { code: 'ok', label: 'Active', cls: 'b-ok', days: days };
+    }
+    function nextId() {
+        var y = new Date().getFullYear();
+        var s = read(K.seq, { annee: y, n: 0 });
+        if (s.annee !== y) s = { annee: y, n: 0 };
+        var used = {}; licences().forEach(function (l) { used[l.id] = true; });
+        var id;
+        do { s.n++; id = 'LIC-' + y + '-' + String(s.n).padStart(4, '0'); } while (used[id]);
+        write(K.seq, s);
+        return id;
+    }
+    function planLabel(months) {
+        return { 0: 'À vie', 1: 'Mensuel', 3: 'Trimestriel', 6: 'Semestriel', 12: 'Annuel', 24: '2 ans' }[months] || (months + ' mois');
+    }
+    function computeEnd() {
+        var m = Number($('nPlan').value);
+        if (!m) { $('nFin').value = ''; $('nFin').disabled = true; return; }
+        $('nFin').disabled = false;
+        var d = new Date(($('nDebut').value || ymd(new Date())) + 'T12:00:00');
+        if (isNaN(d)) return;
+        var e = new Date(d.getFullYear(), d.getMonth() + m, d.getDate() - 1, 12);
+        $('nFin').value = ymd(e);
+    }
+    $('nPlan').addEventListener('change', computeEnd);
+    $('nDebut').addEventListener('change', computeEnd);
+    $('nAny').addEventListener('change', function () { $('nMachine').disabled = this.checked; });
+    $('nMachine').addEventListener('input', function () { this.value = this.value.toUpperCase(); });
+    $('nCodes').addEventListener('input', function () { this.value = this.value.toUpperCase(); });
+
+    var renewOf = null;
+    function resetForm(from) {
+        renewOf = from ? from.id : null;
+        $('newTitle').textContent = from ? '🔁 Renouveler la licence ' + from.id : '➕ Nouvelle licence';
+        $('nNom').value = from ? from.n : '';
+        $('nBoutique').value = from ? from.b : '';
+        $('nTel').value = from ? fmtTel(from.t) : '';
+        $('nVille').value = from ? from.ville || '' : '';
+        $('nCodes').value = from && from.codes ? from.codes.join(', ') : '';
+        $('nAny').checked = !!(from && from.m === '*');
+        $('nMachine').disabled = $('nAny').checked;
+        $('nMachine').value = from && from.m !== '*' ? from.m : '';
+        $('nPlan').value = from && from.months != null ? String(from.months) : '12';
+        $('nPrix').value = '';
+        $('nNotes').value = '';
+        var start = new Date();
+        if (from && from.e) { var end = new Date(from.e + 'T12:00:00'); end.setDate(end.getDate() + 1); if (end > start) start = end; }
+        $('nDebut').value = ymd(start);
+        computeEnd();
+        $('nErr').textContent = '';
+        $('nResult').classList.add('hidden');
+    }
+    $('nClear').addEventListener('click', function () { resetForm(null); });
+
+    // n° 30 : infos saisies par le stockiste dans sa page Licence (propriétaire et boutique seulement)
+    $('nLire').addEventListener('click', function () {
+        var code = fmtMachine($('nMachine').value);
+        $('nDemande').textContent = 'Recherche…';
+        adminCall('demande_lire', { code: code }).then(function (j) {
+            var d = j.demande;
+            if (!d) { $('nDemande').textContent = 'Aucune demande envoyée avec cette clé. Demandez au stockiste de cliquer « 📨 Envoyer ma demande » dans sa page Licence (ou remplissez à la main).'; return; }
+            var i = d.infos || {};
+            if (i.nom) $('nNom').value = i.nom;
+            if (i.boutique) $('nBoutique').value = i.boutique;
+            if (i.tel) $('nTel').value = fmtTel(i.tel);
+            if (i.ville) $('nVille').value = i.ville;
+            if (i.sn) $('nCodes').value = String(i.sn).toUpperCase();
+            $('nDemande').textContent = '✅ Demande du ' + new Date(d.updated_at).toLocaleString('fr-FR') + ' — logiciel ' + (i.version || '?') + ', ' + (i.produits || 0) + ' produits, ' + (i.ventes || 0) + ' ventes' +
+                (d.activee_at ? ' — déjà activé le ' + new Date(d.activee_at).toLocaleDateString('fr-FR') + (d.recue_at ? ' (reçu par le logiciel)' : ' (pas encore reçu par le logiciel)') : '') + '. Choisissez la formule puis « Activer ».';
+        }).catch(function (e) { $('nDemande').textContent = e.message; });
+    });
+
+    function sign(payload) {
+        var signed = 'LRP1.' + b64uText(JSON.stringify(payload));
+        return crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signKey, new TextEncoder().encode(signed)).then(function (sig) { return signed + '.' + b64u(sig); });
+    }
+
+    var lastLicence = null;
+    $('nGo').addEventListener('click', function () {
+        var errors = [];
+        var nom = $('nNom').value.trim().replace(/\s+/g, ' ');
+        var boutique = $('nBoutique').value.trim().replace(/\s+/g, ' ');
+        var tel = normTel($('nTel').value);
+        var any = $('nAny').checked;
+        var machine = fmtMachine($('nMachine').value);
+        var months = Number($('nPlan').value);
+        var debut = $('nDebut').value, fin = months ? $('nFin').value : '';
+        if (!nom) errors.push('Nom du stockiste obligatoire.');
+        if (!boutique) errors.push('Nom de la boutique obligatoire.');
+        if (!/^[37]\d{8}$/.test(tel)) errors.push('Téléphone WhatsApp invalide (9 chiffres, ex. 77 123 45 67).');
+        if (!any && !/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(machine) && !/^WEB-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(machine)) {
+            errors.push('Clé d\'activation invalide : 16 caractères (XXXX-XXXX-XXXX-XXXX), telle qu\'affichée dans la page « Licence » du stockiste.');
+        }
+        if (!debut) errors.push('Date de début obligatoire.');
+        if (months && (!fin || fin < debut)) errors.push('Date de fin invalide.');
+        if (months && fin && fin < ymd(new Date())) errors.push('La date de fin est déjà passée.');
+        if (errors.length) { $('nErr').textContent = errors.join('\n'); return; }
+        $('nErr').textContent = '';
+        if (any && !confirm('Licence valable sur TOUT ordinateur : la clé pourra être utilisée par n\'importe qui qui la reçoit. Continuer ?')) return;
+        var id = nextId();
+        var payload = { v: 1, id: id, n: nom, b: boutique, t: tel, m: any ? '*' : machine, p: planLabel(months), d: debut, e: fin || '' };
+        $('nGo').disabled = true;
+        sign(payload).then(function (key) {
+            var rec = Object.assign({}, payload, {
+                ville: $('nVille').value.trim(), codes: $('nCodes').value.toUpperCase().split(/[,;\s]+/).filter(Boolean),
+                months: months, prix: Number($('nPrix').value) || 0, notes: $('nNotes').value.trim(), key: key,
+                createdAt: new Date().toISOString(), renouvelleDe: renewOf
+            });
+            var list = licences(); list.push(rec); write(K.lic, list);
+            lastLicence = rec;
+            $('nKey').textContent = key;
+            var info = rec.id + ' — ' + rec.n + ' (' + rec.b + ') — ' + rec.p + (rec.e ? ', jusqu\'au ' + dateFr(rec.e) : '') + ' — ordinateur ' + (rec.m === '*' ? 'tous' : rec.m);
+            renewOf = null;
+            // n° 30 : la licence (signée ici) est déposée sur le serveur ; le logiciel du stockiste l'installe tout seul
+            var depot = rec.m === '*' ? Promise.reject(new Error('Licence « tout ordinateur » : à envoyer avec la clé ci-dessous.'))
+                : adminCall('deposer_licence', { code: rec.m, licence: key });
+            return depot.then(function () {
+                $('nResultTitre').textContent = '✅ Compte du stockiste activé';
+                $('nResultInfo').textContent = info + '. Son logiciel installe la licence tout seul dès qu\'il est connecté à internet (page Licence : « Vérifier si ma licence est arrivée »).';
+                $('nSecours').open = false;
+            }, function (err) {
+                $('nResultTitre').textContent = '⚠️ Licence fabriquée, mais pas envoyée en ligne';
+                $('nResultInfo').textContent = info + '. ' + err.message + ' Envoyez-lui la clé ci-dessous (WhatsApp).';
+                $('nSecours').open = true;
+            }).then(function () {
+                $('nResult').classList.remove('hidden');
+                $('nResult').scrollIntoView({ behavior: 'smooth' });
+            });
+        }).catch(function () { $('nErr').textContent = 'Erreur pendant la fabrication de la licence.'; }).then(function () { $('nGo').disabled = false; });
+    });
+
+    function waMessage(l) {
+        return 'Bonjour ' + l.n + ',\n\nVoici votre clé de licence Stock Pro (' + l.p + (l.e ? ', valable jusqu\'au ' + dateFr(l.e) : ', à vie') + ') :\n\n' + l.key +
+            '\n\nPour l\'activer : ouvrez Stock Pro > menu « 🔑 Licence » > collez la clé > « Activer ».\nMerci pour votre confiance !';
+    }
+    function copy(text, btn) {
+        var done = function () { if (btn) { var t = btn.textContent; btn.textContent = '✅ Copié'; setTimeout(function () { btn.textContent = t; }, 1600); } };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { prompt('Copiez :', text); });
+        else prompt('Copiez :', text);
+    }
+    function sendWa(l) { window.open('https://wa.me/221' + normTel(l.t) + '?text=' + encodeURIComponent(waMessage(l)), '_blank'); }
+    $('nCopy').addEventListener('click', function () { if (lastLicence) copy(lastLicence.key, $('nCopy')); });
+    $('nWa').addEventListener('click', function () { if (lastLicence) sendWa(lastLicence); });
+
+    // ------------------------------------------------------------------ utilisateurs (1.7.0, n° 7)
+    // Un utilisateur = un numéro de téléphone : ses licences (enregistrées ici), son compte en ligne
+    // (serveur) et sa fiche (nom attribué, note privée… enregistrés ici, inclus dans la sauvegarde).
+    function fiches() { var x = read(K.fiche, {}); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
+    function latestLic(lics) {
+        return lics.slice().sort(function (a, b) { return String(b.e || '9999-99-99').localeCompare(String(a.e || '9999-99-99')) || String(b.createdAt).localeCompare(String(a.createdAt)); })[0] || null;
+    }
+    function nomDe(c) {
+        var t = normTel(c.tel), fi = fiches()[t] || {}, l = latestLic(licences().filter(function (x) { return normTel(x.t) === t; }));
+        return fi.nom || (l && l.n) || c.nom || c.boutique || telServeur(c.tel);
+    }
+    function etatU(u) {
+        var c = u.compte;
+        if (c && c.licence_suspendue) return { code: 'susp', label: 'Licence suspendue', cls: 'b-off', days: null };
+        if (u.lic) {
+            var fin = u.lic.e || '';
+            // prolongation faite en ligne : la date du serveur compte si elle est plus tardive
+            if (c && c.licence_id === u.lic.id && fin && (c.licence_fin === null || String(c.licence_fin) > fin)) fin = c.licence_fin || '';
+            return etat({ e: fin });
+        }
+        if (c && c.licence_id) return etat({ e: c.licence_fin || '' });
+        return { code: 'none', label: 'Sans licence', cls: 'b-warn', days: null };
+    }
+    function users() {
+        var map = {}, fi = fiches();
+        var get = function (k) { return map[k] || (map[k] = { tel: k, lics: [], compte: null }); };
+        licences().forEach(function (l) { get(normTel(l.t) || l.id).lics.push(l); });
+        ((commData && commData.comptes) || []).forEach(function (c) { if (!c.est_editeur) get(normTel(c.tel)).compte = c; });
+        return Object.keys(map).map(function (k) {
+            var u = map[k], l = latestLic(u.lics), c = u.compte || {}, f = fi[k] || {};
+            u.lic = l; u.fiche = f;
+            u.nom = f.nom || (l && l.n) || c.nom || '';
+            u.boutique = f.boutique || (l && l.b) || c.boutique || '';
+            u.ville = f.ville || (l && l.ville) || c.ville || '';
+            u.quartier = f.quartier || c.quartier || '';
+            u.codes = (f.codes && f.codes.length ? f.codes : (l && l.codes && l.codes.length ? l.codes : c.codes_sn)) || [];
+            u.etat = etatU(u);
+            return u;
+        });
+    }
+    function depuis(iso) {
+        var m = (Date.now() - Date.parse(iso)) / 60000;
+        if (isNaN(m)) return '';
+        return m < 60 ? 'il y a ' + Math.max(1, Math.round(m)) + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : 'le ' + dateFr(iso);
+    }
+    function lastSeen(c) {
+        if (!c) return '<span class="muted">pas encore de compte en ligne</span>';
+        return (Date.now() - Date.parse(c.last_seen) < 5 * 60000) ? '<span class="badge b-ok">en ligne</span>' : 'vu ' + esc(depuis(c.last_seen));
+    }
+    function nonLusDe(pid) { var v = convData && convData.conversations.find(function (x) { return x.autre === pid; }); return v ? v.non_lus : 0; }
+
+    $('uSearch').addEventListener('input', renderUsers);
+    $('uFilter').addEventListener('change', renderUsers);
+    $('uRefresh').addEventListener('click', function () { loadComm(); });
+    $('uNew').addEventListener('click', function () { show('new'); resetForm(null); });
+    function renderUsers() {
+        var q = $('uSearch').value.trim().toLowerCase(), qd = q.replace(/\D/g, ''), qm = normMachine(q), f = $('uFilter').value;
+        var list = users().filter(function (u) {
+            var c = u.compte || {};
+            if (f === 'susp' && !(c.licence_suspendue || c.suspendu)) return false;
+            if (f === 'none' && u.lic) return false;
+            if (f && f !== 'susp' && f !== 'none' && u.etat.code !== f) return false;
+            if (!q) return true;
+            return [u.nom, u.boutique, u.ville, u.quartier, u.codes.join(' '), u.lics.map(function (l) { return l.id; }).join(' '), u.fiche.note].join(' ').toLowerCase().indexOf(q) >= 0 ||
+                (qd.length >= 3 && u.tel.indexOf(qd) >= 0) || (qm.length >= 4 && u.lics.some(function (l) { return normMachine(l.m).indexOf(qm) >= 0; }));
+        }).sort(function (a, b) {
+            return (nonLusDe(b.compte && b.compte.id) - nonLusDe(a.compte && a.compte.id)) ||
+                String(b.compte ? b.compte.last_seen : '').localeCompare(String(a.compte ? a.compte.last_seen : '')) || a.nom.localeCompare(b.nom);
+        });
+        if (!list.length) { $('uTable').innerHTML = '<p class="muted">' + (q || f ? 'Aucun utilisateur trouvé.' : 'Aucun utilisateur pour le moment : créez une licence avec « ➕ Nouvelle licence ».') + (commData ? '' : ' (Comptes en ligne : connexion internet nécessaire.)') + '</p>'; return; }
+        $('uTable').innerHTML = '<table><thead><tr><th>Utilisateur</th><th>Téléphone</th><th>Ville</th><th>Licence</th><th>Activité</th><th></th></tr></thead><tbody>' +
+            list.map(function (u) {
+                var c = u.compte, nl = c ? nonLusDe(c.id) : 0;
+                return '<tr class="urow" data-u="' + esc(u.tel) + '"><td><b>' + esc(u.nom || 'Sans nom') + '</b>' + (nl ? '<span class="nl">' + nl + ' message(s)</span>' : '') + '<div class="muted">' + esc(u.boutique) + '</div></td>' +
+                    '<td>' + esc(fmtTel(u.tel)) + '</td><td>' + esc([u.ville, u.quartier].filter(Boolean).join(' — ')) + '</td>' +
+                    '<td><span class="badge ' + u.etat.cls + '">' + esc(u.etat.label) + '</span>' + (u.lic ? '<div class="muted">' + esc(u.lic.p) + (u.lic.e ? ' · fin ' + esc(dateFr(u.etat.code === 'life' ? '' : (u.compte && u.compte.licence_id === u.lic.id && u.compte.licence_fin > u.lic.e ? u.compte.licence_fin : u.lic.e))) : '') + '</div>' : '') +
+                    (c && c.suspendu ? '<div><span class="badge b-off">Suspendu (communauté)</span></div>' : '') + '</td>' +
+                    '<td>' + lastSeen(c) + (c && c.version_app ? '<div class="muted">Version ' + esc(c.version_app) + '</div>' : '') + (c && c.nouveau_poste_at && Date.now() - Date.parse(c.nouveau_poste_at) < 30 * 86400000 ? '<div><span class="badge b-warn">🖥️ nouvel ordinateur</span></div>' : '') + '</td>' +
+                    '<td class="n"><button class="btn sm" type="button" data-u="' + esc(u.tel) + '">Ouvrir la fiche</button></td></tr>';
+            }).join('') + '</tbody></table><p class="muted">' + list.length + ' utilisateur(s).</p>';
+    }
+
+    // ---- Fiche d'un utilisateur
+    var ficheTel = null;
+    function openFiche(tel) {
+        ficheTel = tel;
+        $('uListBox').classList.add('hidden'); $('uFiche').classList.remove('hidden');
+        renderFiche(); window.scrollTo(0, 0);
+    }
+    function closeFiche() {
+        ficheTel = null; threadFor = null; threadBox = null;
+        $('uFiche').classList.add('hidden'); $('uListBox').classList.remove('hidden');
+        renderUsers();
+    }
+    function champ(lbl, k, v, extra) { return '<label' + (extra || '') + '>' + lbl + '<input data-fi="' + k + '" value="' + esc(v) + '"></label>'; }
+    function renderFiche() {
+        var u = users().find(function (x) { return x.tel === ficheTel; });
+        if (!u) { closeFiche(); return; }
+        var c = u.compte, l = u.lic, f = u.fiche;
+        var ini = (u.nom || u.boutique || '?').split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+        var sauv = c && commData && (commData.sauvegardes || []).find(function (x) { return x.id === c.id; });
+        var lics = u.lics.slice().sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+        var html = '<div class="row" style="margin-bottom:12px;"><button class="btn" type="button" id="fBack">← Retour à la liste</button></div>' +
+            '<div class="card"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;"><div class="avatar">' + esc(ini) + '</div>' +
+            '<div style="flex:1;min-width:220px;"><h1 style="margin:0;font-size:1.3rem;">' + esc(u.nom || 'Sans nom') + (u.boutique ? ' · ' + esc(u.boutique) : '') + '</h1>' +
+            '<div class="muted">' + esc(fmtTel(u.tel)) + ' · ' + lastSeen(c) + '</div></div><span class="badge ' + u.etat.cls + '">' + esc(u.etat.label) + '</span></div></div>' +
+            '<div class="fgrid">' +
+            // Identité
+            '<div class="card"><h3>🪪 Identité <span class="muted">(vous pouvez tout modifier)</span></h3><div class="form">' +
+            champ('Nom attribué', 'nom', u.nom) + champ('Boutique', 'boutique', u.boutique) +
+            '<label>Téléphone<input value="' + esc(fmtTel(u.tel)) + '" disabled></label>' + champ('Ville', 'ville', u.ville) +
+            champ('Quartier', 'quartier', u.quartier) + champ('Code(s) SN', 'codes', u.codes.join(', ')) +
+            '<label class="full">Note privée (le stockiste ne la voit jamais)<textarea data-fi="note" rows="2">' + esc(f.note || '') + '</textarea></label></div>' +
+            '<div class="row" style="margin-top:10px;"><button class="btn pri" type="button" id="fSave">💾 Enregistrer la fiche</button></div></div>' +
+            // Licence
+            '<div class="card"><h3>🔑 Licence</h3>' + (l ?
+                '<table><tbody><tr><td class="muted">Numéro</td><td><b>' + esc(l.id) + '</b></td></tr><tr><td class="muted">Formule</td><td>' + esc(l.p) + '</td></tr>' +
+                '<tr><td class="muted">Période</td><td>' + esc(dateFr(l.d)) + ' → ' + (u.etat.code === 'life' ? 'à vie' : esc(dateFr(c && c.licence_id === l.id && c.licence_fin > l.e ? c.licence_fin : l.e))) + '</td></tr>' +
+                '<tr><td class="muted">Ordinateur</td><td>' + esc(l.m === '*' ? 'tout ordinateur' : l.m) + '</td></tr><tr><td class="muted">Prix payé</td><td>' + (l.prix ? money(l.prix) : '—') + '</td></tr></tbody></table>' +
+                '<div class="row" style="margin-top:10px;"><button class="btn sm gold" type="button" data-la="renew" data-id="' + esc(l.id) + '">🔁 Renouveler (activation à distance)</button></div>' +
+                '<details style="margin-top:8px;"><summary class="muted" style="cursor:pointer;">Pas d\'internet chez le stockiste ? Envoyer la clé à la main</summary><div class="row" style="margin-top:8px;"><button class="btn sm" type="button" data-la="copy" data-id="' + esc(l.id) + '">📋 Copier la clé</button><button class="btn sm wa" type="button" data-la="wa" data-id="' + esc(l.id) + '">📲 Envoyer par WhatsApp</button></div></details>' +
+                (lics.length > 1 ? '<details style="margin-top:10px;"><summary class="muted">Historique (' + lics.length + ' licences)</summary><table><tbody>' + lics.map(function (x) {
+                    return '<tr><td>' + esc(x.id) + '</td><td>' + esc(x.p) + '</td><td>' + esc(dateFr(x.d)) + ' → ' + (x.e ? esc(dateFr(x.e)) : 'à vie') + '</td><td class="n">' + (x.prix ? money(x.prix) : '—') + '</td><td class="n"><button class="btn sm danger" type="button" data-la="del" data-id="' + esc(x.id) + '" title="Retirer de la liste">✕</button></td></tr>';
+                }).join('') + '</tbody></table></details>' : '')
+                : '<p class="muted">Aucune licence enregistrée dans cet outil pour ce numéro' + (c && c.licence_id ? ' (licence en ligne : ' + esc(c.licence_id) + ')' : '') + '.</p><button class="btn pri" type="button" id="fLicNew">➕ Créer une licence</button>') + '</div>' +
+            '</div>' +
+            // Contrôle
+            '<div class="card"><h3>🎛️ Contrôle</h3><div class="row">' +
+            (c ? '<button class="btn" type="button" data-lprol="' + esc(c.id) + '">📅 Prolonger</button>' +
+                '<button class="btn" type="button" data-lsusp="' + esc(c.id) + '" data-val="' + (c.licence_suspendue ? '0' : '1') + '">' + (c.licence_suspendue ? '🔓 Réactiver la licence' : '🔒 Suspendre la licence') + '</button>' : '') +
+            '<button class="btn" type="button" id="fUnlock">🔓 Code de déblocage</button>' +
+            (l ? '<button class="btn" type="button" id="fNewPc">🖥️ Nouvel ordinateur</button>' : '') +
+            (c ? '<button class="btn" type="button" data-susp="' + esc(c.id) + '" data-val="' + (c.suspendu ? '0' : '1') + '">' + (c.suspendu ? '▶ Réactiver dans la communauté' : '⏸ Suspendre de la communauté') + '</button>' +
+                '<button class="btn danger" type="button" data-suppr="' + esc(c.id) + '">✕ Supprimer le compte en ligne</button>' : '') + '</div>' +
+            (c ? '' : l && l.key ? '<p class="muted" style="margin-top:8px;">Pas encore de compte en ligne. Créez-le maintenant pour prolonger, suspendre et lui écrire sans attendre (son logiciel s\'y connectera tout seul).</p>' +
+                '<div class="row"><button class="btn pri" type="button" data-ccompte="' + esc(l.id) + '">☁️ Créer son compte en ligne</button></div>'
+                : '<p class="muted" style="margin-top:8px;">Pas encore de compte en ligne : créez d\'abord sa licence (bouton « ➕ Créer une licence »).</p>') +
+            '<textarea id="fUnOut" class="hidden" rows="3" readonly style="width:100%;box-sizing:border-box;margin-top:10px;"></textarea>' +
+            (c ? '<p class="muted" style="margin-top:10px;">Compte en ligne créé le ' + esc(dateFr(c.created_at)) + ' · dernière activité ' + esc(depuis(c.last_seen)) +
+                (sauv ? ' · ☁️ sauvegarde automatique du ' + esc(dateFr(sauv.updated_at)) : ' · pas de sauvegarde en ligne') +
+                (c.nouveau_poste_at ? ' · 🖥️ ordinateur changé le ' + esc(dateFr(c.nouveau_poste_at)) : '') + '</p>' : '') + '</div>' +
+            // Messages
+            (c ? '<div class="card"><h3>💬 Messages avec ' + esc(u.nom || 'cet utilisateur') + '</h3><div class="thread" id="fThread"><p class="muted">Chargement…</p></div>' +
+                '<div class="row" style="margin-top:8px;"><textarea id="fMsgTxt" class="grow" rows="2" placeholder="Votre message (Entrée pour envoyer, Maj + Entrée pour aller à la ligne)"></textarea>' +
+                '<button class="btn pri" type="button" data-send="' + esc(c.id) + '" data-box="fThread" data-txt="fMsgTxt">Envoyer</button></div>' +
+                '<p class="muted">Il reçoit votre message dans la page « Communauté » de son logiciel.</p></div>' : '');
+        $('uFiche').innerHTML = html;
+        if (c) loadThread(c.id, 'fThread', true);
+    }
+
+    // ---- Messages directs (conversations de votre compte éditeur)
+    var convData = null, threadFor = null, threadBox = null, threadSig = '';
+    function loadConvs() {
+        if (!signKey) return Promise.resolve();
+        return adminCall('conversations').then(function (j) { convData = j; renderConvs(); })
+            .catch(function (e) { convData = null; $('mConvs').innerHTML = '<p class="muted" style="padding:12px;">' + esc(e.message) + '</p>'; });
+    }
+    function renderConvs() {
+        if (!convData) return;
+        var byId = {}; ((commData && commData.comptes) || []).forEach(function (c) { byId[c.id] = c; });
+        var total = 0;
+        $('mConvs').innerHTML = convData.conversations.length ? convData.conversations.map(function (v) {
+            total += v.non_lus;
+            var c = byId[v.autre];
+            return '<div class="conv' + (threadFor === v.autre && threadBox === 'mThreadBox' ? ' active' : '') + '" data-conv="' + esc(v.autre) + '"><b>' + esc(c ? nomDe(c) : 'Compte supprimé') + (v.non_lus ? '<span class="nl">' + v.non_lus + '</span>' : '') + '</b>' +
+                '<span>' + (v.de_moi ? 'Vous : ' : '') + esc(v.dernier || '') + '</span><span>' + esc(depuis(v.last_message_at)) + '</span></div>';
+        }).join('') : '<p class="muted" style="padding:12px;">Aucune conversation pour le moment.</p>';
+        $('navNl').textContent = total; $('navNl').classList.toggle('hidden', !total);
+        if (curView === 'users' && !ficheTel) renderUsers();
+        if (curView === 'dash') renderDash();
+    }
+    function openConv(pid) {
+        var c = ((commData && commData.comptes) || []).find(function (x) { return x.id === pid; });
+        $('mThread').innerHTML = '<div class="row" style="justify-content:space-between;align-items:center;"><h3 style="margin:0;">' + esc(c ? nomDe(c) : 'Compte supprimé') + '</h3>' +
+            (c ? '<button class="btn sm" type="button" data-ufiche="' + esc(normTel(c.tel)) + '">Voir la fiche</button>' : '') + '</div>' +
+            '<div class="thread" id="mThreadBox"><p class="muted">Chargement…</p></div>' +
+            (c ? '<div class="row" style="margin-top:8px;"><textarea id="mMsgTxt" class="grow" rows="2" placeholder="Votre message (Entrée pour envoyer)"></textarea><button class="btn pri" type="button" data-send="' + esc(pid) + '" data-box="mThreadBox" data-txt="mMsgTxt">Envoyer</button></div>' : '');
+        loadThread(pid, 'mThreadBox', true);
+    }
+    function loadThread(pid, boxId, force) {
+        threadFor = pid; threadBox = boxId;
+        if (force) threadSig = '';
+        return adminCall('fil', { id: pid }).then(function (j) {
+            var box = $(boxId);
+            if (threadFor !== pid || !box) return;
+            var msgs = j.messages || [];
+            var sig = msgs.map(function (m) { return m.id + (m.lu ? 'l' : '') + (m.supprime ? 's' : ''); }).join(',');
+            if (sig !== threadSig) {
+                threadSig = sig;
+                box.innerHTML = msgs.length ? msgs.map(function (m) {
+                    var me = m.sender === j.editeur;
+                    return '<div class="bub' + (me ? ' me' : '') + '">' + (m.vocal_url ? '🎤 <audio controls preload="none" src="' + esc(m.vocal_url) + '" style="max-width:240px;vertical-align:middle;"></audio>' : esc(m.body)) +
+                        '<small>' + esc(new Date(m.created_at).toLocaleString('fr-FR')) + (me ? (m.lu ? ' · lu' : ' · envoyé') : '') + '</small></div>';
+                }).join('') : '<p class="muted">Aucun message pour l\'instant : écrivez le premier.</p>';
+                box.scrollTop = box.scrollHeight;
+            }
+            return loadConvs();
+        }).catch(function (e) { if ($(boxId)) $(boxId).innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+    }
+    function sendMsg(pid, txtId, boxId) {
+        var t = $(txtId).value.trim();
+        if (!t) { setMsg('Écrivez d\'abord votre message.', true); return; }
+        $(txtId).disabled = true;
+        adminCall('ecrire', { id: pid, texte: t }).then(function () { $(txtId).value = ''; return loadThread(pid, boxId, true); })
+            .catch(function (e) { setMsg(e.message, true); })
+            .then(function () { if ($(txtId)) { $(txtId).disabled = false; $(txtId).focus(); } });
+    }
+    // Nouveaux messages : relus toutes les 20 secondes pendant que l'outil est ouvert
+    setInterval(function () {
+        if (!signKey || document.hidden) return;
+        if (threadFor && threadBox && $(threadBox)) loadThread(threadFor, threadBox);
+        else loadConvs();
+    }, 20000);
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.shiftKey || (e.target.id !== 'fMsgTxt' && e.target.id !== 'mMsgTxt')) return;
+        e.preventDefault();
+        var b = e.target.parentNode.querySelector('[data-send]'); if (b) b.click();
+    });
+
+    // ---- Clics : liste, fiche, messages
+    $('appScreen').addEventListener('click', function (e) {
+        var t = e.target.closest('[data-u],[data-ufiche],[data-conv],[data-send],[data-la],#fBack,#fSave,#fUnlock,#fNewPc,#fLicNew');
+        if (!t) return;
+        if (t.tagName === 'A') e.preventDefault();
+        if (t.dataset.u || t.dataset.ufiche) { var tel = t.dataset.u || t.dataset.ufiche; if (curView !== 'users') show('users'); openFiche(tel); return; }
+        if (t.dataset.conv) { openConv(t.dataset.conv); renderConvs(); return; }
+        if (t.dataset.send) { sendMsg(t.dataset.send, t.dataset.txt, t.dataset.box); return; }
+        if (t.id === 'fBack') { closeFiche(); return; }
+        var u = users().find(function (x) { return x.tel === ficheTel; });
+        if (!u) return;
+        if (t.dataset.la) {
+            var l = licences().find(function (x) { return x.id === t.dataset.id; }); if (!l) return;
+            if (t.dataset.la === 'copy') copy(l.key, t);
+            else if (t.dataset.la === 'wa') sendWa(l);
+            else if (t.dataset.la === 'renew') { show('new'); resetForm(l); }
+            else if (t.dataset.la === 'del') {
+                if (!confirm('Retirer la licence ' + l.id + ' de votre liste ?\n\nAttention : cela ne désactive PAS le logiciel du stockiste (la clé reste valable jusqu\'à sa date de fin). Pour bloquer, utilisez « Suspendre la licence ».')) return;
+                write(K.lic, licences().filter(function (x) { return x.id !== l.id; }));
+                renderFiche();
+            }
+            return;
+        }
+        if (t.id === 'fSave') {
+            var fi = fiches(), o = {};
+            Array.prototype.forEach.call(document.querySelectorAll('#uFiche [data-fi]'), function (el) { o[el.dataset.fi] = el.value.trim().replace(/[ \t]+/g, ' '); });
+            o.codes = o.codes ? o.codes.toUpperCase().split(/[,;\s]+/).filter(Boolean) : [];
+            o.maj = new Date().toISOString();
+            fi[ficheTel] = o; write(K.fiche, fi);
+            setMsg('✅ Fiche enregistrée.'); renderFiche();
+            return;
+        }
+        if (t.id === 'fLicNew') {
+            show('new'); resetForm(null);
+            $('nNom').value = u.nom; $('nBoutique').value = u.boutique; $('nTel').value = fmtTel(u.tel); $('nVille').value = u.ville; $('nCodes').value = u.codes.join(', ');
+            return;
+        }
+        if (t.id === 'fNewPc') {
+            show('new'); resetForm(u.lic);
+            $('newTitle').textContent = '🖥️ Nouvel ordinateur pour ' + u.lic.n + ' (nouvelle clé)';
+            $('nMachine').value = ''; $('nMachine').focus();
+            setMsg('Tapez la clé d\'activation du nouvel ordinateur (page « Licence » de son logiciel), choisissez la formule et le prix, puis « Activer le compte du stockiste ».');
+            return;
+        }
+        if (t.id === 'fUnlock') {
+            if (!signKey) { setMsg('Outil verrouillé : tapez d\'abord votre code administrateur.', true); return; }
+            var saisie = prompt('Clé d\'activation affichée sur l\'écran « Code oublié ? » du stockiste :', u.lic && u.lic.m !== '*' ? u.lic.m : '');
+            if (saisie == null) return;
+            var m = normMachine(saisie);
+            if (m.length < 8) { setMsg('Clé d\'activation trop courte.', true); return; }
+            var signed = 'LRD1.' + b64uText(JSON.stringify({ v: 1, m: m, x: Date.now() + 24 * 3600000, n: b64u(crypto.getRandomValues(new Uint8Array(9))) }));
+            crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signKey, new TextEncoder().encode(signed)).then(function (sig) {
+                $('fUnOut').value = signed + '.' + b64u(sig);
+                $('fUnOut').classList.remove('hidden'); $('fUnOut').select();
+                setMsg('✅ Code de déblocage prêt (valable 24 h, une seule fois) : copiez-le et envoyez-le au stockiste.');
+            }).catch(function (err) { setMsg('Signature impossible : ' + err.message, true); });
+        }
+    });
+
+    // ------------------------------------------------------------------ tableau de bord
+    function renderDash() {
+        var list = licences(), us = users();
+        var c = { ok: 0, warn: 0, off: 0, life: 0, susp: 0, none: 0 };
+        us.forEach(function (u) { c[u.etat.code] = (c[u.etat.code] || 0) + 1; });
+        var y = String(new Date().getFullYear());
+        var caY = list.filter(function (l) { return String(l.createdAt).slice(0, 4) === y; }).reduce(function (t, l) { return t + (l.prix || 0); }, 0);
+        var caT = list.reduce(function (t, l) { return t + (l.prix || 0); }, 0);
+        var comptes = ((commData && commData.comptes) || []).filter(function (x) { return !x.est_editeur; });
+        var actifs = comptes.filter(function (x) { return Date.now() - Date.parse(x.last_seen) < 86400000; }).length;
+        var nl = convData ? convData.conversations.reduce(function (t, v) { return t + v.non_lus; }, 0) : 0;
+        var derniere = ((commData && commData.versions) || []).filter(function (v) { return !v.test_licence; }).map(function (v) { return v.version; }).sort(cmpV).pop();
+        var aJour = derniere ? comptes.filter(function (x) { return x.version_app && cmpV(x.version_app, derniere) >= 0; }).length : 0;
+        $('dashStats').innerHTML =
+            '<div class="stat"><span>Utilisateurs</span><b>' + us.length + '</b></div>' +
+            '<div class="stat"><span>Licences actives</span><b>' + (c.ok + c.warn + c.life) + '</b></div>' +
+            '<div class="stat"><span>À renouveler (30 j)</span><b>' + c.warn + '</b></div>' +
+            '<div class="stat"><span>Terminées / suspendues</span><b>' + (c.off + c.susp) + '</b></div>' +
+            '<div class="stat"><span>Actifs aujourd\'hui</span><b>' + (commData ? actifs : '—') + '</b></div>' +
+            '<div class="stat"><span>Messages non lus</span><b>' + nl + '</b></div>' +
+            (derniere ? '<div class="stat"><span>À jour (version ' + esc(derniere) + ')</span><b>' + aJour + ' / ' + comptes.length + '</b></div>' : '') +
+            '<div class="stat"><span>Encaissé en ' + y + '</span><b>' + money(caY) + '</b></div>' +
+            '<div class="stat"><span>Encaissé au total</span><b>' + money(caT) + '</b></div>';
+        var renew = us.filter(function (u) { return u.lic && (u.etat.code === 'warn' || (u.etat.code === 'off' && u.etat.days >= -30)); })
+            .sort(function (a, b) { return (a.etat.days || 0) - (b.etat.days || 0); });
+        $('dashRenew').innerHTML = renew.length ? '<table><thead><tr><th>Utilisateur</th><th>Téléphone</th><th>État</th><th></th></tr></thead><tbody>' +
+            renew.map(function (u) {
+                return '<tr><td><b>' + esc(u.nom) + '</b><div class="muted">' + esc(u.boutique) + '</div></td><td>' + esc(fmtTel(u.tel)) + '</td><td><span class="badge ' + u.etat.cls + '">' + esc(u.etat.label) + '</span></td>' +
+                    '<td class="n"><button class="btn sm" data-u="' + esc(u.tel) + '" type="button">Fiche</button> <button class="btn sm gold" data-renew="' + esc(u.lic.id) + '" type="button">🔁 Renouveler</button></td></tr>';
+            }).join('') + '</tbody></table>' : '<p class="muted">Rien à renouveler pour le moment.</p>';
+        if (!commData) { $('dashAlerts').innerHTML = '<p class="muted">Connexion au serveur… (internet nécessaire pour les comptes en ligne et les messages).</p>'; return; }
+        var errs = commData.erreurs || [], byId = {};
+        comptes.forEach(function (x) { byId[x.id] = x; });
+        $('dashErr').innerHTML = errs.length ? '<table><thead><tr><th>Quand</th><th>Utilisateur</th><th>Page</th><th>Erreur</th><th class="n">Fois</th></tr></thead><tbody>' +
+            errs.slice(0, 100).map(function (x) {
+                var c = byId[x.compte];
+                return '<tr><td>' + esc(new Date(x.at).toLocaleString('fr-FR')) + '</td><td>' + (c ? '<a href="#" data-ufiche="' + esc(normTel(c.tel)) + '">' + esc(nomDe(c)) + '</a>' : '—') + '</td>' +
+                    '<td>' + esc(x.page) + (x.version ? ' <span class="muted">v' + esc(x.version) + '</span>' : '') + '</td><td>' + esc(x.msg) + (x.src ? ' <span class="muted">(' + esc(x.src) + ')</span>' : '') + '</td><td class="n">' + esc(x.n || 1) + '</td></tr>';
+            }).join('') + '</tbody></table>' : '<p class="muted">Aucune erreur signalée. 👍</p>';
+        var alerts = [];
+        if (nl) alerts.push('<li>💬 <b>' + nl + ' message(s) non lu(s)</b> — <a href="#" data-goto="msgs">ouvrir les messages</a></li>');
+        var sig = (commData.signalements || []).filter(function (s) { return !s.traite; }).length;
+        if (sig) alerts.push('<li>⚠️ <b>' + sig + ' signalement(s)</b> à traiter — <a href="#" data-goto="msgs">voir</a></li>');
+        comptes.filter(function (x) { return x.nouveau_poste_at && Date.now() - Date.parse(x.nouveau_poste_at) < 30 * 86400000; }).forEach(function (x) {
+            alerts.push('<li>🖥️ <a href="#" data-ufiche="' + esc(normTel(x.tel)) + '">' + esc(nomDe(x)) + '</a> a ouvert son compte sur un autre ordinateur le ' + esc(dateFr(x.nouveau_poste_at)) + '</li>');
+        });
+        comptes.filter(function (x) { return x.licence_suspendue; }).forEach(function (x) {
+            alerts.push('<li>🔒 Licence suspendue : <a href="#" data-ufiche="' + esc(normTel(x.tel)) + '">' + esc(nomDe(x)) + '</a></li>');
+        });
+        $('dashAlerts').innerHTML = alerts.length ? '<ul style="margin:0;padding-left:18px;line-height:1.9;">' + alerts.join('') + '</ul>' : '<p class="muted">Rien à signaler.</p>';
+    }
+    $('dashAlerts').addEventListener('click', function (e) {
+        var a = e.target.closest('[data-goto]'); if (!a) return;
+        e.preventDefault(); show(a.dataset.goto);
+    });
+    $('dashRenew').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-renew]'); if (!b) return;
+        var l = licences().filter(function (x) { return x.id === b.dataset.renew; })[0];
+        if (l) { show('new'); resetForm(l); }
+    });
+
+    // ------------------------------------------------------------------ rapports (anciens imports, gardés dans la sauvegarde)
+    function reports() { var r = read(K.rep, []); return Array.isArray(r) ? r : []; }
+    function reportKey(r) { return (r.codeOrdinateur || r.boutique || '?'); }
+
+    // ------------------------------------------------------------------ sauvegarde
+    $('sExport').addEventListener('click', function () {
+        var data = { format: 'longrich-admin-sauvegarde', version: 1, date: new Date().toISOString(), licences: licences(), rapports: reports(), fiches: fiches(), seq: read(K.seq, null) };
+        download('longrich-admin-sauvegarde-' + ymd(new Date()) + '.json', JSON.stringify(data, null, 1));
+        $('sMsg').textContent = '✅ Sauvegarde téléchargée (' + data.licences.length + ' licence(s), ' + Object.keys(data.fiches).length + ' fiche(s)).';
+    });
+    $('sImport').addEventListener('change', function () {
+        var f = this.files[0]; if (!f) return;
+        readFile(f).then(function (txt) {
+            var d = JSON.parse(txt);
+            if (d.format !== 'longrich-admin-sauvegarde') throw new Error();
+            var lic = licences(), ids = {}; lic.forEach(function (l) { ids[l.id] = true; });
+            var addL = 0; (d.licences || []).forEach(function (l) { if (l && l.id && !ids[l.id]) { lic.push(l); ids[l.id] = true; addL++; } });
+            var rep = reports(), keys = {}; rep.forEach(function (r) { keys[reportKey(r) + r.genereLe] = true; });
+            var addR = 0; (d.rapports || []).forEach(function (r) { if (r && !keys[reportKey(r) + r.genereLe]) { rep.push(r); addR++; } });
+            var fi = fiches(), addF = 0; Object.keys(d.fiches || {}).forEach(function (t) { if (!fi[t] && d.fiches[t] && typeof d.fiches[t] === 'object') { fi[t] = d.fiches[t]; addF++; } });
+            write(K.lic, lic); write(K.rep, rep); write(K.fiche, fi);
+            var seq = read(K.seq, null);
+            if (d.seq && (!seq || (d.seq.annee === seq.annee && d.seq.n > seq.n) || d.seq.annee > seq.annee)) write(K.seq, d.seq);
+            $('sMsg').textContent = '✅ Restauration : ' + addL + ' licence(s) et ' + addF + ' fiche(s) ajoutées (rien n\'a été effacé).';
+        }).catch(function () { $('sMsg').textContent = 'Ce fichier n\'est pas une sauvegarde d\'administration.'; }).then(function () { $('sImport').value = ''; });
+    });
+    $('sCsv').addEventListener('click', function () {
+        var rows = [['N°', 'Stockiste', 'Boutique', 'Téléphone', 'Ville', 'Codes SN', 'Clé d\'activation', 'Formule', 'Début', 'Fin', 'État', 'Prix (FCFA)', 'Notes']];
+        licences().forEach(function (l) { rows.push([l.id, l.n, l.b, fmtTel(l.t), l.ville || '', (l.codes || []).join(' '), l.m, l.p, l.d, l.e || 'À vie', etat(l).label, l.prix || 0, l.notes || '']); });
+        var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
+        download('longrich-licences-' + ymd(new Date()) + '.csv', csv, 'text/csv');
+    });
+    $('sKeyBackup').addEventListener('click', function () {
+        download('cle-editeur-protegee.json', JSON.stringify(read(K.key, null), null, 1));
+    });
+    $('cGo').addEventListener('click', function () {
+        var n1 = $('cNew1').value, n2 = $('cNew2').value;
+        if (n1.length < 10) { $('kMsg').className = 'err'; $('kMsg').textContent = 'Le nouveau code doit faire au moins 10 caractères.'; return; }
+        if (n1 !== n2) { $('kMsg').className = 'err'; $('kMsg').textContent = 'Les deux nouveaux codes ne sont pas identiques.'; return; }
+        unprotect(read(K.key, null), $('cOld').value).then(function (jwk) { return protect(jwk, n1); }).then(function (blob) {
+            write(K.key, blob);
+            $('cOld').value = $('cNew1').value = $('cNew2').value = '';
+            $('kMsg').className = 'ok'; $('kMsg').textContent = '✅ Code changé. Pensez à télécharger une nouvelle copie protégée de votre clé.';
+        }).catch(function () { $('kMsg').className = 'err'; $('kMsg').textContent = 'Code actuel incorrect.'; });
+    });
+
+    // Verrouillage automatique apres 30 minutes sans activite
+    var idle;
+    function bumpIdle() { clearTimeout(idle); idle = setTimeout(function () { if (signKey) showLock(); }, 30 * 60000); }
+    ['click', 'keydown', 'mousemove'].forEach(function (ev) { document.addEventListener(ev, bumpIdle, { passive: true }); });
+    bumpIdle();
+
+    // ------------------------------------------------------------------ réglages pour tous (n° 45)
+    var setChals = null;
+    function renderChals() {
+        $('setChalList').innerHTML = setChals.length ? setChals.map(function (c, i) {
+            return '<div class="card" style="background:#f8fafc;"><div class="row">' +
+                '<label class="grow">Nom du challenge<input data-c="' + i + '" data-f="nom" value="' + esc(c.nom || '') + '" placeholder="ex. Challenge Noël"></label>' +
+                '<label>Début<input type="date" data-c="' + i + '" data-f="debut" value="' + esc(c.debut || '') + '"></label>' +
+                '<label>Fin<input type="date" data-c="' + i + '" data-f="fin" value="' + esc(c.fin || '') + '"></label>' +
+                '<label>Objectif (PV)<input inputmode="numeric" data-c="' + i + '" data-f="seuilPV" value="' + esc(c.seuilPV || '') + '" style="width:110px;"></label>' +
+                '<button class="btn" type="button" data-cdel="' + i + '" title="Supprimer ce challenge">🗑️</button></div>' +
+                '<label style="margin-top:8px;">Description / récompense (facultatif)<input data-c="' + i + '" data-f="description" value="' + esc(c.description || '') + '" placeholder="ex. 1 cadeau dès 100 PV"></label></div>';
+        }).join('') : '<p class="muted">Aucun challenge. Cliquez sur « ➕ Ajouter un challenge ».</p>';
+    }
+    function lireChals() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function (el) {
+            var c = setChals[+el.dataset.c]; if (!c) return;
+            c[el.dataset.f] = el.dataset.f === 'seuilPV' ? (Number(String(el.value).replace(/[^\d.]/g, '')) || 0) : el.value.trim();
+        });
+    }
+    var setMsgTimer = null;
+    function setMsg(t, err) {
+        $('setMsg').textContent = t || ''; $('setMsg').className = err ? 'err' : 'ok';
+        clearTimeout(setMsgTimer);
+        if (t && t !== 'Envoi…') setMsgTimer = setTimeout(function () { $('setMsg').textContent = ''; }, err ? 12000 : 7000);
+    }
+    function reglageServeur(cle) {
+        var r = commData && (commData.reglages || []).find(function (x) { return x.cle === cle; });
+        return r ? r.valeur : null;
+    }
+    // ------------------------------------------------------------------ catalogue officiel (n° 37)
+    var cat = null, catAvant = [];
+    function catInit() {
+        var r = reglageServeur('catalogue'), base = [];
+        try { base = JSON.parse($('catalogueLivre').textContent) || []; } catch (e) { base = []; }
+        var src = r && Array.isArray(r.produits) && r.produits.length ? r.produits : base;
+        cat = JSON.parse(JSON.stringify(src));
+        cat.forEach(function (p) { p.ancien = true; });
+        // codes déjà officiels quelque part : s'ils disparaissent de la liste, ils sont « retirés » chez les stockistes
+        catAvant = base.map(function (p) { return p.code; }).concat((r && r.produits || []).map(function (p) { return p.code; }), (r && r.retires) || []);
+    }
+    function renderCat() {
+        var q = ($('catFiltre').value || '').toLowerCase(), cell = 'style="width:80px;"';
+        $('catList').innerHTML = '<table><thead><tr><th>Code</th><th>Nom</th><th>PV</th><th>Prix fournisseur</th><th>Prix membre</th><th>Prix détail</th><th>Gamme</th><th></th></tr></thead><tbody>' +
+            cat.map(function (p, i) {
+                if (q && (p.nom + ' ' + p.code).toLowerCase().indexOf(q) < 0) return '';
+                var f = function (k, extra) { return '<td><input data-k="' + i + '" data-kf="' + k + '" value="' + esc(p[k] == null ? '' : p[k]) + '" ' + (extra || '') + '></td>'; };
+                return '<tr>' + f('code', p.ancien ? 'readonly style="width:110px;background:#f1f5f9;"' : 'style="width:110px;"') + f('nom', 'style="min-width:220px;"') +
+                    f('pv', cell) + f('achat', cell) + f('membre', cell) + f('detail', cell) +
+                    '<td><select data-k="' + i + '" data-kf="gamme"><option value="autre"' + (p.gamme !== 'sante' ? ' selected' : '') + '>Cosmétiques et autres</option><option value="sante"' + (p.gamme === 'sante' ? ' selected' : '') + '>Compléments alimentaires</option></select></td>' +
+                    '<td><button class="btn" type="button" data-kdel="' + i + '" title="Retirer du catalogue">🗑️</button></td></tr>';
+            }).join('') + '</tbody></table>';
+    }
+    function lireCat() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-kf]'), function (el) {
+            var p = cat[+el.dataset.k]; if (!p) return;
+            var k = el.dataset.kf;
+            p[k] = ['pv', 'achat', 'membre', 'detail'].indexOf(k) >= 0 ? (Number(String(el.value).replace(',', '.').replace(/[^\d.]/g, '')) || 0) : el.value.trim();
+        });
+    }
+    $('catFiltre').addEventListener('input', function () { if (cat) { lireCat(); renderCat(); } });
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('#catAdd,#catSend,[data-kdel]');
+        if (!b || !cat) return;
+        lireCat();
+        if (b.id === 'catAdd') { $('catFiltre').value = ''; cat.unshift({ code: '', nom: '', pv: 0, achat: 0, membre: 0, detail: 0, gamme: 'autre' }); renderCat(); var c = document.querySelector('[data-k="0"][data-kf="code"]'); if (c) c.focus(); return; }
+        if (b.dataset.kdel) { var p = cat[+b.dataset.kdel]; if (confirm('Retirer « ' + (p.nom || p.code || 'ce produit') + ' » du catalogue officiel ?\n(Chez un stockiste qui en a encore, il reste jusqu\'à épuisement du stock.)')) { cat.splice(+b.dataset.kdel, 1); renderCat(); } return; }
+        if (b.id === 'catSend') {
+            var vus = {}, bad = [];
+            cat.forEach(function (p, i) {
+                var c = String(p.code || '').toLowerCase();
+                if (!c || !p.nom || vus[c]) bad.push((p.nom || p.code || 'ligne ' + (i + 1)) + (vus[c] ? ' (code en double)' : ''));
+                vus[c] = 1;
+            });
+            if (bad.length) { setMsg('À corriger : ' + bad.join(', ') + '. Chaque produit a besoin d\'un code unique et d\'un nom.', true); return; }
+            var produits = cat.map(function (p) { return { code: p.code, nom: p.nom.slice(0, 120), pv: p.pv, achat: p.achat, membre: p.membre, detail: p.detail, gamme: p.gamme === 'sante' ? 'sante' : 'autre' }; });
+            var retires = catAvant.filter(function (c, i, a) { return a.indexOf(c) === i && !vus[String(c).toLowerCase()]; });
+            if (!confirm('Envoyer le catalogue (' + produits.length + ' produits' + (retires.length ? ', ' + retires.length + ' retiré(s)' : '') + ') à tous les stockistes ?\n\nLeurs prix et PV officiels seront remplacés par ceux-ci.')) return;
+            b.disabled = true; setMsg('Envoi…');
+            adminCall('reglage', { cle: 'catalogue', valeur: { version: Date.now(), produits: produits, retires: retires } }).then(function () {
+                b.disabled = false; cat = null; setMsg('✅ Catalogue envoyé. Il s\'applique chez chaque stockiste connecté en moins de 5 minutes.'); commData = null; return loadComm().then(renderSettings);
+            }).catch(function (err) { b.disabled = false; setMsg(err.message, true); });
+        }
+    });
+
+    function renderSettings() {
+        if (!cat) { catInit(); renderCat(); }
+        if (!setChals) { var ch = reglageServeur('challenges'); setChals = JSON.parse(JSON.stringify(ch && Array.isArray(ch.challenges) ? ch.challenges : [])); }
+        renderChals();
+        var cm = reglageServeur('communaute');
+        $('setPresence').checked = !!(cm && cm.presence);
+        var an = reglageServeur('annonce');
+        $('anEtat').textContent = an && an.texte && an.jusqu > new Date().toISOString() ? 'Message en cours : « ' + (an.titre || '') + ' » (jusqu\'au ' + an.jusqu.slice(0, 10) + ').' : 'Aucun message en cours.';
+        if (!$('ckJson').value) $('ckJson').value = JSON.stringify(reglageServeur('checkin') || JSON.parse($('checkinLivre').textContent), null, 2);
+    }
+    // Message à tous les stockistes (réglage « annonce »)
+    $('anSend').addEventListener('click', function () {
+        var titre = $('anTitre').value.trim(), texte = $('anTexte').value.trim(), jours = Math.min(60, Math.max(1, parseInt($('anJours').value, 10) || 7));
+        if (!titre || !texte) { setMsg('Écrivez un titre et un message.', true); return; }
+        if (!confirm('Envoyer ce message à TOUS les stockistes ?\n\n' + titre)) return;
+        var valeur = { id: 'A' + Date.now(), titre: titre.slice(0, 80), texte: texte.slice(0, 1500), important: $('anImportant').checked,
+            date: new Date().toISOString(), jusqu: new Date(Date.now() + jours * 86400000).toISOString() };
+        setMsg('Envoi…');
+        adminCall('reglage', { cle: 'annonce', valeur: valeur }).then(function () { setMsg('✅ Message envoyé à tous les stockistes.'); $('anTitre').value = ''; $('anTexte').value = ''; commData = null; return loadComm(); }, function (e) { setMsg(e.message, true); });
+    });
+    $('anStop').addEventListener('click', function () {
+        if (!confirm('Retirer le message en cours chez tous les stockistes ?')) return;
+        adminCall('reglage', { cle: 'annonce', valeur: { id: 'A' + Date.now(), retire: true, jusqu: new Date().toISOString() } }).then(function () { setMsg('✅ Message retiré.'); commData = null; return loadComm(); }, function (e) { setMsg(e.message, true); });
+    });
+    // n° 20 : barèmes du Check-in, vérifiés avant l'envoi
+    $('ckReset').addEventListener('click', function () { $('ckJson').value = JSON.stringify(JSON.parse($('checkinLivre').textContent), null, 2); });
+    $('ckSend').addEventListener('click', function () {
+        var v, err = '';
+        try { v = JSON.parse($('ckJson').value); } catch (e) { err = 'Texte illisible : ' + e.message; }
+        var ok = function (n) { return typeof n === 'number' && n >= 0; };
+        if (!err && !(v && Array.isArray(v.promos) && v.promos.length)) err = 'Il faut au moins une promo dans « promos ».';
+        (v && v.promos || []).forEach(function (p) {
+            if (err) return;
+            if (!p.id || !p.nom || !/^\d{4}-\d{2}-\d{2}$/.test(p.debut) || !/^\d{4}-\d{2}-\d{2}$/.test(p.fin) || !/^\d{6}$/.test(p.semAvant) || !/^\d{6}$/.test(p.semFin) || !Array.isArray(p.niveaux) || !p.niveaux.length) { err = 'Promo « ' + (p.nom || p.id || '?') + ' » incomplète.'; return; }
+            p.niveaux.forEach(function (n) {
+                if (err) return;
+                var bon = n.id && n.nom && (n.type === 'd4' ? [n.groupe, n.grand, n.pied, n.bonus, n.parrainage].every(ok) : n.type === 'd5' ? [n.groupe, n.pied, n.hausse, n.parrainage].every(ok) && /^\d{6}$/.test(p.semRef) : false);
+                if (!bon) err = 'Grade « ' + (n.nom || n.id || '?') + ' » de « ' + p.nom + ' » incomplet.';
+            });
+        });
+        if (err) { setMsg(err, true); return; }
+        if (!confirm('Envoyer ces barèmes (' + v.promos.length + ' promo(s)) à tous les stockistes ?')) return;
+        setMsg('Envoi…');
+        adminCall('reglage', { cle: 'checkin', valeur: v }).then(function () { setMsg('✅ Barèmes envoyés à tous.'); commData = null; return loadComm(); }, function (e) { setMsg(e.message, true); });
+    });
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('#setCommSend,#setChalSend,#setChalAdd,[data-cdel]');
+        if (!b || !setChals) return;
+        if (b.id === 'setChalAdd' || b.dataset.cdel || b.id === 'setChalSend') lireChals();
+        if (b.id === 'setChalAdd') {
+            var d0 = new Date(), d1 = new Date(d0.getFullYear(), d0.getMonth() + 1, 0);
+            var ymdL = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+            setChals.push({ nom: '', debut: ymdL(d0), fin: ymdL(d1), seuilPV: 100, description: '' });
+            renderChals(); return;
+        }
+        if (b.dataset.cdel) { if (confirm('Supprimer ce challenge ?')) { setChals.splice(+b.dataset.cdel, 1); renderChals(); } return; }
+        if (b.id === 'setChalSend') {
+            var bad = [];
+            setChals.forEach(function (c, i) { if (!c.nom || !c.debut || !c.fin || c.fin < c.debut) bad.push(i + 1); });
+            if (bad.length) { setMsg('Challenge n° ' + bad.join(', ') + ' : il faut un nom, une date de début et une date de fin (après le début).', true); return; }
+            var chal = setChals.map(function (c, i) { return { id: c.id || ('CH' + c.debut.replace(/-/g, '') + '-' + (i + 1)), nom: c.nom.slice(0, 80), debut: c.debut, fin: c.fin, seuilPV: Number(c.seuilPV) || 0, description: String(c.description || '').slice(0, 300) }; });
+            if (!confirm('Envoyer ' + chal.length + ' challenge(s) à tous les stockistes ?')) return;
+            b.disabled = true; setMsg('Envoi…');
+            adminCall('reglage', { cle: 'challenges', valeur: { challenges: chal } }).then(function () {
+                b.disabled = false; setMsg('✅ Challenges envoyés à tous les stockistes. Ils apparaissent dans leur logiciel en moins de 5 minutes (tout de suite en ouvrant la page Clients).'); return loadComm();
+            }).catch(function (err) { b.disabled = false; setMsg(err.message, true); });
+            return;
+        }
+        if (b.id === 'setCommSend') {
+            b.disabled = true; setMsg('Envoi…');
+            adminCall('reglage', { cle: 'communaute', valeur: { presence: $('setPresence').checked } }).then(function () {
+                b.disabled = false; setMsg('✅ Réglage de la communauté enregistré.'); return loadComm();
+            }).catch(function (err) { b.disabled = false; setMsg(err.message, true); });
+            return;
+        }
+    });
+
+    showLock();
+})();
+</script>
+</body>
+</html>
