@@ -313,22 +313,8 @@
                 <script type="application/json" id="checkinLivre">{"promos":[{"id":"voiture-2026","nom":"Voiture 2026-2027","debut":"2026-03-02","fin":"2027-02-28","semAvant":"202609","semFin":"202709","semRef":"202509","refTexte":"même période un an avant (202510 – 202609)","niveaux":[{"id":"d4p","nom":"Diamant 4 et moins — petite voiture","type":"d4","groupe":60000,"grand":20000,"pied":15000,"bonus":40000,"parrainage":2000},{"id":"d4g","nom":"Diamant 4 et moins — grande voiture","type":"d4","groupe":120000,"grand":50000,"pied":35000,"bonus":70000,"parrainage":3000},{"id":"d5p","nom":"Diamant 5 et plus — petite voiture","type":"d5","groupe":110000,"pied":30000,"hausse":0.08,"parrainage":3500},{"id":"d5g","nom":"Diamant 5 et plus — grande voiture","type":"d5","groupe":300000,"pied":100000,"hausse":0.5,"parrainage":5000},{"id":"nv","nom":"Nouveau membre (adhésion après le 02/03/2025)","type":"d4","groupe":60000,"grand":20000,"pied":15000,"bonus":40000,"parrainage":2000}]},{"id":"singapour-2026","nom":"Voyage Singapour 2026-2027","debut":"2026-10-05","fin":"2027-01-17","semAvant":"202640","semFin":"202703","semRef":"202625","refTexte":"période 202626 – 202640","niveaux":[{"id":"d4","nom":"Diamant 4 et moins","type":"d4","groupe":23000,"grand":10000,"pied":5000,"bonus":13000,"parrainage":2000},{"id":"d5","nom":"Diamant 5","type":"d5","groupe":30000,"pied":10000,"hausse":0.02,"parrainage":1680},{"id":"d6","nom":"Diamant 6 et plus","type":"d5","groupe":60000,"pied":20000,"hausse":0.02,"parrainage":800}]}]}</script>
             </div>
             <div class="card">
-                <h3>🆕 Publier une mise à jour du logiciel</h3>
-                <p class="muted"><b>Le plus simple :</b> quand une nouvelle version est prête, elle apparaît toute seule en haut du <b>Tableau de bord</b> avec le bouton « Publier pour tous ». Le formulaire ci-dessous sert seulement à publier une version à la main.</p>
-                <p class="muted">À la main : 1) Mettez le fichier d'installation (.exe) sur la page « Releases » du dépôt GitHub public et copiez le <b>lien direct du fichier .exe</b> (un lien Google Drive ne permet pas la mise à jour automatique). 2) Remplissez la version (ex. 1.6.0) et le lien. 3) Pour tester d'abord, mettez le n° de votre licence de test, puis cliquez « ✅ Activer pour tous » quand le test est bon. Le bouton « 🚀 Lancer la mise à jour » des stockistes télécharge et installe tout seul ; leurs données sont conservées.</p>
-                <div class="row">
-                    <label>Version<input id="uVer" autocomplete="off" placeholder="ex. 1.6.0" style="width:110px;"></label>
-                    <label class="grow">Lien de téléchargement (https://…)<input id="uLien" autocomplete="off" placeholder="https://github.com/…/releases/download/…/Longrich.Pro.-.Installation.1.6.0.exe"></label>
-                </div>
-                <div class="row">
-                    <label>N° de licence de test (facultatif)<input id="uTest" autocomplete="off" placeholder="ex. LIC-2026-0001" style="width:170px;"></label>
-                    <label class="grow">Nouveautés (affichées aux stockistes)<textarea id="uNotes" rows="3" maxlength="2000" style="width:100%;box-sizing:border-box;"></textarea></label>
-                </div>
-                <div class="row">
-                    <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" id="uOblig"> Mise à jour importante (message en rouge, sans « Plus tard »)</label>
-                    <button class="btn pri" id="uPub" type="button">📣 Publier</button>
-                </div>
-                <div class="ok" id="uMsg" style="margin-top:8px;"></div>
+                <h3>📦 Versions publiées</h3>
+                <p class="muted">Pour publier une nouvelle version : elle apparaît toute seule en haut du <b>Tableau de bord</b> avec le bouton « Publier pour tous » (signée par votre clé : les logiciels la téléchargent et l'installent seuls). Ici : la liste des versions, pour activer une version en test ou en retirer une.</p>
                 <div class="scroll" id="uList" style="margin-top:10px;"></div>
             </div>
         </section>
@@ -876,20 +862,6 @@
         var c = commData && (commData.comptes || []).find(function (x) { return x.id === (b.dataset.susp || b.dataset.suppr || b.dataset.lsusp || b.dataset.lprol); });
         var nom = c ? nomDe(c) : '';
         var p = null;
-        if (b.id === 'uPub') {
-            var ver = $('uVer').value.trim(), lien = $('uLien').value.trim();
-            if (!/^\d+\.\d+\.\d+$/.test(ver)) { $('uMsg').className = 'err'; $('uMsg').textContent = 'Numéro de version invalide (exemple : 1.7.0).'; return; }
-            if (lien && !/^https:\/\/\S+$/i.test(lien)) { $('uMsg').className = 'err'; $('uMsg').textContent = 'Le lien doit commencer par https://'; return; }
-            var test = $('uTest').value.trim();
-            if (!confirm('Publier la version ' + ver + ' ?\n\n' + (test ? 'Seul le logiciel avec la licence ' + test + ' la verra (test). Ensuite, cliquez « Activer pour tous ».' : 'Tous les logiciels connectés afficheront le message de mise à jour.'))) return;
-            b.disabled = true;
-            adminCall('publier_version', { version: ver, lien: lien, notes: $('uNotes').value.trim(), obligatoire: $('uOblig').checked, test_licence: test }).then(function () {
-                b.disabled = false; $('uMsg').className = 'ok'; $('uMsg').textContent = '✅ Version ' + ver + ' publiée.';
-                $('uVer').value = ''; $('uLien').value = ''; $('uNotes').value = ''; $('uTest').value = ''; $('uOblig').checked = false;
-                return loadComm();
-            }).catch(function (err) { b.disabled = false; $('uMsg').className = 'err'; $('uMsg').textContent = err.message; });
-            return;
-        }
         if (b.dataset.pourtous) {
             if (!confirm('Le test est bon ? Activer cette mise à jour pour tous les stockistes ?')) return;
             p = adminCall('version_pour_tous', { id: Number(b.dataset.pourtous) });
