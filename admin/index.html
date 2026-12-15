@@ -159,6 +159,7 @@
         <button data-view="users" type="button">👥 Utilisateurs</button>
         <button data-view="msgs" type="button">💬 Messages <span class="nl hidden" id="navNl"></span></button>
         <button data-view="set" type="button">📣 Pour tous</button>
+        <button data-view="services" type="button">💳 Mes services</button>
         <button data-view="coffre" type="button">🔐 Coffre</button>
         <button data-view="save" type="button">🛡️ Sécurité</button>
         <div class="bottom"><button id="lockBtn" type="button">🔒 Verrouiller</button></div>
@@ -368,6 +369,24 @@
             </div>
         </section>
 
+        <!-- n° 69 : mes services (consommation, coûts, paiement sur les sites officiels) -->
+        <section id="v-services" class="hidden">
+            <h1>💳 Mes services</h1>
+            <p class="muted">Ce que vous consommez sur chaque service, ce qui reste de gratuit, et combien coûtera la suite. Alerte Telegram à 70 % et 90 %. Le paiement se fait <b>uniquement sur le site officiel</b> de chaque service : aucune carte bancaire n'est enregistrée ici.</p>
+            <div class="card"><h3>🗄️ Supabase — serveur (base, messages, sauvegardes en ligne)</h3><div id="svSupa" class="muted">Chargement…</div>
+                <div class="row" style="margin-top:10px;"><a class="btn" target="_blank" rel="noopener" href="https://supabase.com/dashboard/org/yvysaovivhettgbnqcff/usage?projectRef=mzufulmnfaqwuticzspx">📈 Consommation détaillée</a>
+                <a class="btn gold" target="_blank" rel="noopener" href="https://supabase.com/dashboard/org/yvysaovivhettgbnqcff/billing">⬆️ Passer au payant (site Supabase)</a></div></div>
+            <div class="card"><h3>🐙 GitHub — code, installateurs, pages, sauvegardes de la base</h3><div id="svGit" class="muted">Chargement…</div>
+                <div class="row" style="margin-top:10px;"><a class="btn" target="_blank" rel="noopener" href="https://github.com/settings/billing">📈 Consommation et paiement (site GitHub)</a></div></div>
+            <div class="card"><h3>✈️ Telegram — alertes</h3><p class="muted">Gratuit, sans limite pour vos alertes. Rien à payer.</p></div>
+            <div class="card"><h3>🧮 Calculateur</h3>
+                <div class="row"><label>Nombre de stockistes prévus<input type="number" id="svN" min="1" max="100000" value="500" style="width:120px;"></label>
+                <label>1 dollar = <input type="number" id="svTaux" min="100" max="2000" value="600" style="width:90px;"> FCFA</label></div>
+                <div id="svCalc" style="margin-top:10px;"></div>
+                <p class="muted" style="margin-top:8px;">Prix publics connus fin 2026 (Supabase Pro : 25 $/mois ; GitHub et Telegram : gratuits pour cet usage). À vérifier sur les sites avant de payer. Non compté : certificat de signature Windows (achat annuel à part).</p></div>
+            <div class="err" id="svErr"></div>
+        </section>
+
         <!-- n° 62 : coffre à mots de passe -->
         <section id="v-coffre" class="hidden">
             <h1>🔐 Coffre à mots de passe</h1>
@@ -571,11 +590,12 @@
     function show(view) {
         curView = view;
         Array.prototype.forEach.call(document.querySelectorAll('.side [data-view]'), function (b) { b.classList.toggle('active', b.dataset.view === view); });
-        ['dash', 'new', 'users', 'msgs', 'set', 'save', 'coffre'].forEach(function (v) { $('v-' + v).classList.toggle('hidden', v !== view); });
+        ['dash', 'new', 'users', 'msgs', 'set', 'save', 'coffre', 'services'].forEach(function (v) { $('v-' + v).classList.toggle('hidden', v !== view); });
         if (view === 'set') { if (commData) renderSettings(); else loadComm().then(renderSettings); }
-        else if (!commData && view !== 'new' && view !== 'save' && view !== 'coffre') loadComm();
+        else if (!commData && view !== 'new' && view !== 'save' && view !== 'coffre' && view !== 'services') loadComm();
         if (view === 'dash') renderDash();
         if (view === 'coffre') renderCoffre();
+        if (view === 'services') chargerServices();
         if (view === 'users') { if (ficheTel) renderFiche(); else renderUsers(); }
         if (view === 'msgs') { if (convData) renderConvs(); loadConvs(); }
         if (view === 'new' && !$('nDebut').value) resetForm();
@@ -658,6 +678,44 @@
             .then(function () { syncEnCours = null; });
         return syncEnCours;
     }
+
+    // ------------------------------------------------------------------ n° 69 : mes services
+    var svStats = null, MO = 1048576;
+    function barre(nom, utilise, limite, unite) {
+        var pct = limite ? Math.min(100, Math.round(utilise * 100 / limite)) : 0, coul = pct >= 90 ? '#dc2626' : pct >= 70 ? '#d97706' : '#0d9488';
+        return '<div style="margin:8px 0;"><div style="display:flex;justify-content:space-between;gap:8px;"><span>' + esc(nom) + '</span><b>' + nb(utilise) + ' / ' + nb(limite) + ' ' + unite + ' (' + pct + ' %)</b></div>' +
+            '<div style="height:10px;background:rgba(127,127,127,.2);border-radius:6px;overflow:hidden;"><div style="height:100%;width:' + Math.max(pct, 1) + '%;background:' + coul + ';"></div></div>' +
+            '<div class="muted" style="font-size:.8rem;">Reste : ' + nb(Math.max(0, limite - utilise)) + ' ' + unite + '</div></div>';
+    }
+    function chargerServices() {
+        $('svErr').textContent = '';
+        adminCall('services').then(function (j) {
+            svStats = j.stats || {};
+            $('svSupa').innerHTML = barre('Base de données', Math.round(svStats.base_octets / MO), 500, 'Mo') + barre('Stockage (notes vocales)', Math.round(svStats.stockage_octets / MO), 1024, 'Mo') +
+                barre('Stockistes actifs ce mois', svStats.actifs_30j || 0, 50000, '') +
+                '<p class="muted">' + nb(svStats.comptes) + ' comptes, ' + nb(svStats.messages) + ' messages, ' + nb(svStats.vocaux) + ' notes vocales, ' + nb(svStats.sauvegardes) + ' sauvegardes en ligne (' + nb(Math.round(svStats.sauvegardes_octets / MO)) + ' Mo, une seule par stockiste). ' +
+                'Trafic (5 Go/mois) et appels de fonction (500 000/mois) : voir « Consommation détaillée ». Offre gratuite : le serveur se met en pause après 7 jours sans aucune activité.</p>';
+            calculer();
+        }).catch(function (e) { $('svSupa').textContent = ''; $('svErr').textContent = e.message; });
+        fetch('https://api.github.com/repos/rootboss301/longrich-pro-installation/releases?per_page=100').then(function (r) { return r.json(); }).then(function (rels) {
+            var taille = 0, dl = 0, n = 0;
+            (Array.isArray(rels) ? rels : []).forEach(function (r) { n++; (r.assets || []).forEach(function (a) { taille += a.size; dl += a.download_count; }); });
+            $('svGit').innerHTML = '<p>' + n + ' version(s) publiée(s), ' + nb(Math.round(taille / MO)) + ' Mo d\'installateurs, <b>' + nb(dl) + ' téléchargements</b>.</p>' +
+                '<p class="muted">Gratuit : installateurs (2 Go maximum par fichier), pages en ligne (100 Go de trafic par mois), sauvegardes automatiques (2 000 minutes par mois ; elles en utilisent environ 50).</p>';
+        }).catch(function () { $('svGit').textContent = 'Chiffres GitHub indisponibles (pas d\'internet ?).'; });
+    }
+    function calculer() {
+        var n = Math.max(1, parseInt($('svN').value, 10) || 1), taux = parseFloat($('svTaux').value) || 600, st = svStats || {};
+        var c = Math.max(st.comptes || 0, 1), assez = (st.comptes || 0) >= 5;
+        var baseParStockiste = assez ? Math.max(0.05, (st.base_octets / MO - 30) / c) : 0.5, stockParStockiste = assez ? Math.max(0.05, st.stockage_octets / MO / c) : 1;
+        var base = Math.round(30 + n * baseParStockiste), stock = Math.round(n * stockParStockiste);
+        var gratuitOk = base < 450 && stock < 900 && n < 50000, prixFcfa = Math.round(25 * taux);
+        $('svCalc').innerHTML = '<p>Pour <b>' + nb(n) + ' stockistes</b> : base ≈ <b>' + nb(base) + ' Mo</b> (gratuit : 500), stockage ≈ <b>' + nb(stock) + ' Mo</b> (gratuit : 1 024)' + (assez ? '' : ' <span class="muted">(estimation de départ : moins de 5 comptes aujourd\'hui)</span>') + '.</p>' +
+            (gratuitOk ? '<p>✅ L\'offre <b>gratuite</b> suffit en espace. <b>Conseil :</b> passer quand même à Supabase Pro (<b>' + nb(prixFcfa) + ' FCFA/mois</b>) avant d\'avoir beaucoup de stockistes : sauvegardes quotidiennes du serveur, pas de mise en pause, assistance.</p>'
+                : '<p>🔴 L\'offre gratuite <b>ne suffit plus</b> : Supabase Pro ≈ <b>' + nb(prixFcfa) + ' FCFA/mois</b> (8 Go de base, 100 Go de stockage) + éventuels dépassements.</p>') +
+            '<p>Coût par stockiste avec Supabase Pro : <b>' + nb(Math.round(prixFcfa / n)) + ' FCFA/mois</b>.</p>';
+    }
+    ['svN', 'svTaux'].forEach(function (id) { $(id).addEventListener('input', calculer); });
 
     // ------------------------------------------------------------------ n° 62 : coffre à mots de passe (chiffré, jamais en clair sur le disque)
     function dechiffrerCoffreLocal() {
