@@ -508,6 +508,7 @@ window.LRPromoForm = (function () {
             <div class="card">
                 <h3>📦 Versions publiées</h3>
                 <p class="muted">Pour publier une nouvelle version : elle apparaît toute seule en haut du <b>Tableau de bord</b> avec le bouton « Publier pour tous » (signée par votre clé : les logiciels la téléchargent et l'installent seuls). Ici : la liste des versions, pour activer une version en test ou en retirer une.</p>
+                <p class="muted"><b>Problème après une mise à jour ?</b> 1) « Retirer » la version : elle n'est plus proposée (effet sous 3 heures). 2) Les logiciels déjà mis à jour ne reviennent jamais en arrière tout seuls (protection) : faites préparer vite une <b>version corrigée avec un numéro plus grand</b> (ex. 2026.12.3), et envoyez-la d'abord aux testeurs. Les données des stockistes ne sont jamais touchées par une mise à jour.</p>
                 <div class="scroll" id="uList" style="margin-top:10px;"></div>
             </div>
         </section>
@@ -966,9 +967,11 @@ window.LRPromoForm = (function () {
         var comptes = commData.comptes || [], sigs = commData.signalements || [];
         var byId = {}; comptes.forEach(function (c) { byId[c.id] = c; });
         var vers = commData.versions || [];
-        $('uList').innerHTML = vers.length ? '<table><thead><tr><th>Version</th><th>Publiée le</th><th>Nouveautés</th><th>Lien</th><th></th></tr></thead><tbody>' +
-            vers.map(function (v) {
-                return '<tr><td><b>' + esc(v.version) + '</b>' + (v.obligatoire ? ' <span class="badge b-off">Importante</span>' : '') + (v.test_licence ? ' <span class="badge b-off">En test : ' + esc(v.test_licence) + '</span>' : '') + '</td><td>' + esc(dateFr(v.created_at)) + '</td>' +
+        var parVersion = {}; // C6 : une ligne par testeur sur le serveur, une seule ligne ici
+        var versUniques = vers.filter(function (v) { var g = parVersion[v.version]; if (g) { if (v.test_licence) g.push(v.test_licence); return false; } parVersion[v.version] = v.test_licence ? [v.test_licence] : []; return true; });
+        $('uList').innerHTML = versUniques.length ? '<table><thead><tr><th>Version</th><th>Publiée le</th><th>Nouveautés</th><th>Lien</th><th></th></tr></thead><tbody>' +
+            versUniques.map(function (v) {
+                return '<tr><td><b>' + esc(v.version) + '</b>' + (v.obligatoire ? ' <span class="badge b-off">Importante</span>' : '') + (v.test_licence ? ' <span class="badge b-off">En test : ' + esc(parVersion[v.version].join(', ')) + '</span>' : '') + '</td><td>' + esc(dateFr(v.created_at)) + '</td>' +
                     '<td style="white-space:pre-line;">' + esc(v.notes || '—') + '</td><td style="word-break:break-all;">' + esc(v.lien || '—') + '</td>' +
                     '<td style="white-space:nowrap;">' + (v.test_licence ? '<button class="btn pri" data-pourtous="' + v.id + '" type="button">✅ Activer pour tous</button> ' : '') + '<button class="btn" data-retirer="' + v.id + '" type="button">Retirer</button></td></tr>';
             }).join('') + '</tbody></table>' : '<p class="muted">Aucune version publiée.</p>';
@@ -1015,8 +1018,9 @@ window.LRPromoForm = (function () {
         if (plusRecente || (meme && !meme.test_licence)) { box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
         if (meme) {
-            box.innerHTML = '<h3>🧪 Version ' + esc(relData.version) + ' en test sur la licence ' + esc(meme.test_licence) + '</h3>' +
-                '<p class="muted">Vérifiez sur l\'ordinateur de test : ouvrir le logiciel, « Lancer la mise à jour », puis contrôler que tout va bien.</p>' +
+            var testeurs = vers.filter(function (v) { return v.version === relData.version && v.test_licence; }).map(function (v) { return v.test_licence; });
+            box.innerHTML = '<h3>🧪 Version ' + esc(relData.version) + ' en test chez ' + testeurs.length + ' testeur' + (testeurs.length > 1 ? 's' : '') + ' : ' + esc(testeurs.join(', ')) + '</h3>' +
+                '<p class="muted">Demandez à chaque testeur d\'ouvrir le logiciel (la mise à jour arrive dans les 3 heures, ou tout de suite avec « Lancer la mise à jour »), de faire une vente test et de vérifier ses chiffres. Si tout va bien pendant 1 à 2 jours : publiez pour tous. Sinon : « Annuler cette version », rien n\'arrive chez les autres.</p>' +
                 '<div class="row"><button class="btn pri" type="button" data-pourtous="' + meme.id + '">✅ Le test est bon : publier pour tous</button><button class="btn" type="button" data-retirer="' + meme.id + '">Annuler cette version</button></div>';
             return;
         }
@@ -1026,8 +1030,8 @@ window.LRPromoForm = (function () {
                 ? 'Chez chaque stockiste connecté, elle se télécharge en arrière-plan et s\'installe toute seule à la fermeture du logiciel (jamais pendant une vente) ; leurs données sont conservées.'
                 : '⚠️ GitHub ne donne pas l\'empreinte du fichier : les stockistes devront cliquer « Lancer la mise à jour ».') + '</p>' +
             (relData.notes ? '<div style="white-space:pre-line;background:#F8FAFC;border-radius:8px;padding:10px;margin:8px 0;">' + esc(relData.notes) + '</div>' : '') +
-            '<div class="row" style="align-items:flex-end;"><label>Licence de test (conseillé)<input id="majTest" value="' + esc(test) + '" placeholder="ex. LIC-2026-0001" style="width:170px;"></label>' +
-            '<button class="btn" type="button" data-majpub="test">🧪 Essayer d\'abord sur cette licence</button>' +
+            '<div class="row" style="align-items:flex-end;"><label class="grow">Licences des testeurs (2 ou 3, séparées par une virgule — conseillé)<input id="majTest" value="' + esc(test) + '" placeholder="ex. LIC-2026-0001, LIC-2026-0007"></label>' +
+            '<button class="btn" type="button" data-majpub="test">🧪 Essayer d\'abord chez ces testeurs</button>' +
             '<button class="btn pri" type="button" data-majpub="tous">📣 Lancer la mise à jour pour tous</button></div>' +
             '<label style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;"><input type="checkbox" id="majOblig"> Mise à jour importante (sans « Plus tard »)</label>' +
             '<div id="majMsg" class="ok" style="margin-top:6px;"></div>';
@@ -1035,15 +1039,15 @@ window.LRPromoForm = (function () {
     $('dashMaj').addEventListener('click', function (e) {
         var b = e.target.closest('[data-majpub]'); if (!b || !relData) return;
         var test = b.dataset.majpub === 'test' ? $('majTest').value.trim() : '';
-        if (b.dataset.majpub === 'test' && !test) { $('majMsg').className = 'err'; $('majMsg').textContent = 'Tapez le n° de votre licence de test (page « Licence » de votre logiciel de test).'; return; }
-        if (!confirm(test ? 'Envoyer la version ' + relData.version + ' seulement au logiciel de la licence ' + test + ' (test) ?' : 'Envoyer la version ' + relData.version + ' à TOUS les stockistes maintenant ?')) return;
+        if (b.dataset.majpub === 'test' && !test) { $('majMsg').className = 'err'; $('majMsg').textContent = 'Tapez le n° de licence de chaque testeur (page « Licence » de leur logiciel), séparés par une virgule.'; return; }
+        if (!confirm(test ? 'Envoyer la version ' + relData.version + ' seulement aux testeurs : ' + test + ' ?' : 'Envoyer la version ' + relData.version + ' à TOUS les stockistes maintenant ?')) return;
         if (test) write('lradmin_test', test);
         b.disabled = true;
         var signer = relData.sha256 ? crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signKey, new TextEncoder().encode('LRMAJ1.' + relData.version + '.' + relData.sha256)).then(b64u) : Promise.resolve('');
         signer.then(function (sig) {
             return adminCall('publier_version', { version: relData.version, lien: relData.lien, notes: relData.notes, obligatoire: $('majOblig').checked, test_licence: test, sha256: sig ? relData.sha256 : '', sig: sig });
         }).then(function () {
-            setMsg(test ? '✅ Version ' + relData.version + ' envoyée à la licence de test.' : '✅ Version ' + relData.version + ' envoyée à tous les stockistes.');
+            setMsg(test ? '✅ Version ' + relData.version + ' envoyée aux testeurs.' : '✅ Version ' + relData.version + ' envoyée à tous les stockistes.');
             return loadComm();
         }).catch(function (err) { b.disabled = false; $('majMsg').className = 'err'; $('majMsg').textContent = err.message; });
     });
