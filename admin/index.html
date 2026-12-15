@@ -353,6 +353,10 @@
                 <div class="row" style="margin-top:12px;">
                     <button class="btn gold" id="sKeyBackup" type="button">🔐 Télécharger la copie protégée de ma clé</button>
                 </div>
+                <h3 style="margin-top:18px;">📦 Kit de reprise</h3>
+                <p class="muted">Un seul fichier qui explique tout le logiciel (fonctionnement, serveur, sécurité, que faire en cas de problème). À donner à un nouveau compte Claude ou à un développeur pour reprendre le travail. Aucun mot de passe dedans.</p>
+                <label style="flex-direction:row;gap:8px;align-items:center;"><input type="checkbox" id="kitCle"> Joindre ma clé éditeur <b>protégée</b> (inutilisable sans mon code admin)</label>
+                <div class="row" style="margin-top:8px;"><button class="btn pri" id="kitGo" type="button">📦 Télécharger le kit de reprise</button></div>
                 <h3 style="margin-top:18px;">Changer le code administrateur</h3>
                 <div class="row">
                     <label>Code actuel<input type="password" id="cOld" autocomplete="current-password"></label>
@@ -392,6 +396,8 @@
     <div class="ok" id="setMsg"></div>
 </div>
 
+<!-- n° 63 : kit de reprise (docs/*.md), recopié par « node tools/catalogue-admin.js » -->
+<script type="application/json" id="kitReprise">""</script>
 <!-- Catalogue livré avec le logiciel : point de départ du catalogue officiel. Recopié par « node tools/catalogue-admin.js » -->
 <script type="application/json" id="catalogueLivre">[{"code":"chabd013b","nom":"Cordyceps Militaris & Black Ginger (250ml)","pv":2,"achat":2600,"membre":2800,"detail":3500,"gamme":"sante"},{"code":"chabb040f","nom":"WINE (500ml)","pv":9,"achat":12000,"membre":12500,"detail":15000,"gamme":"sante"},{"code":"chaad107a","nom":"Vitamin C Tablets","pv":8,"achat":10000,"membre":10500,"detail":12500,"gamme":"sante"},{"code":"chaad106a","nom":"Milk Flavored Calcium Chewables","pv":11,"achat":10800,"membre":11000,"detail":13000,"gamme":"sante"},{"code":"chaad070g","nom":"Arthro SupReviver (60 tablets)","pv":20,"achat":19200,"membre":20000,"detail":24000,"gamme":"sante"},{"code":"chaab067j","nom":"MENGQIAN","pv":20,"achat":24000,"membre":25000,"detail":30000,"gamme":"sante"},{"code":"chaab065i","nom":"LIBAO","pv":20,"achat":24000,"membre":25000,"detail":30000,"gamme":"sante"},{"code":"chaaa099a","nom":"Prebiotic Soy Germ Powder (Prébiotique)","pv":6.5,"achat":8500,"membre":9000,"detail":11000,"gamme":"sante"},{"code":"chaaa078c","nom":"Cordyceps Coffee (10 sticks)","pv":4,"achat":5000,"membre":5500,"detail":7000,"gamme":"sante"},{"code":"cdaab084c","nom":"SHAJI (BERRY OIL)","pv":30,"achat":30000,"membre":30500,"detail":35500,"gamme":"sante"},{"code":"cdaab070e","nom":"Cordyceps militaris (60 capsules)","pv":70,"achat":72000,"membre":72500,"detail":87500,"gamme":"sante"},{"code":"cdaaa006j","nom":"BaoHeTang Green Tea","pv":5,"achat":6000,"membre":6500,"detail":8000,"gamme":"sante"},{"code":"cdaaa005j","nom":"Brown Tea","pv":5,"achat":6000,"membre":6500,"detail":8000,"gamme":"sante"},{"code":"cdaaa004k","nom":"BaoHeTang Sliming Tea","pv":5,"achat":6000,"membre":6500,"detail":8000,"gamme":"sante"},{"code":"chbzz648c","nom":"Travel Kit","pv":0.5,"achat":750,"membre":1000,"detail":1500,"gamme":"autre"},{"code":"chbha113a","nom":"Golden Olive Bath Oil (1 L)","pv":8,"achat":9000,"membre":9500,"detail":11000,"gamme":"autre"},{"code":"chbga184a","nom":"Anti-mosquito Spray (195ml)","pv":3.5,"achat":3600,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"chbec006o","nom":"Bamboo Carbon Whitening Soap (100g)","pv":6,"achat":6000,"membre":6500,"detail":8000,"gamme":"autre"},{"code":"chbcc668c","nom":"Snake Oil Treatment Serum No.1 (120ml)","pv":3.5,"achat":4500,"membre":5000,"detail":6000,"gamme":"autre"},{"code":"chbcc604c","nom":"Rejuvenating Body Lotion (165ml)","pv":3.8,"achat":3800,"membre":4500,"detail":5500,"gamme":"autre"},{"code":"chbcc463i","nom":"Snake Oil (80ml)","pv":3,"achat":3400,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"chbcc406h","nom":"Body Cream (SOD Milk)","pv":4,"achat":4200,"membre":4500,"detail":5500,"gamme":"autre"},{"code":"chbbd170d","nom":"White Tea Dandruff Control Shampoo","pv":3.2,"achat":3200,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"chbbd080k","nom":"Cleansing 2in1 Shampoo (300ml)","pv":6,"achat":6300,"membre":6500,"detail":8000,"gamme":"autre"},{"code":"c8031400028","nom":"Herbal Cooling & Refreshing Skin Gel","pv":3,"achat":3800,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"c8020300095","nom":"Snake Brightening Shower Gel (380ml)","pv":6,"achat":6600,"membre":7000,"detail":9000,"gamme":"autre"},{"code":"c4060400010","nom":"Bezoar Body Spray (60ml)","pv":1,"achat":1200,"membre":1500,"detail":2000,"gamme":"autre"},{"code":"c4031400021","nom":"Antiperspirant Dew (50ml)","pv":3.5,"achat":3300,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"c4031000029","nom":"Hand Cream (100g)","pv":3.5,"achat":3600,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"c4020300110","nom":"Herbal Moisturizing Body Wash","pv":6,"achat":6600,"membre":6700,"detail":8000,"gamme":"autre"},{"code":"c4010500007","nom":"Mouth Freshener (15g)","pv":3,"achat":3000,"membre":3000,"detail":4000,"gamme":"autre"},{"code":"c401010175","nom":"Anticavity Toothpaste for kids","pv":1,"achat":1800,"membre":2000,"detail":3000,"gamme":"autre"},{"code":"c4010100105","nom":"White Tea Toothpaste (100g)","pv":1.2,"achat":1800,"membre":2000,"detail":3000,"gamme":"autre"},{"code":"c4010100104","nom":"Toothpaste (200g)","pv":3.5,"achat":3600,"membre":4000,"detail":5000,"gamme":"autre"},{"code":"cjcac018b","nom":"Magnetic Sanitary Napkin (Night Use)","pv":50,"achat":54000,"membre":56000,"detail":67000,"gamme":"autre"},{"code":"cjcac015c","nom":"Magnetic Sanitary Napkin (Panty Liner)","pv":50,"achat":54000,"membre":56000,"detail":67000,"gamme":"autre"},{"code":"cjcac008c","nom":"Magnetic Sanitary Napkin (Mixed)","pv":50,"achat":54000,"membre":56000,"detail":67000,"gamme":"autre"},{"code":"chczz001b","nom":"Napkin Demo Kit","pv":0,"achat":20000,"membre":21000,"detail":25000,"gamme":"autre"},{"code":"cxaac276a","nom":"Baby Toothbrush","pv":0.7,"achat":1000,"membre":1000,"detail":1500,"gamme":"autre"},{"code":"chczz108b","nom":"Toothbrush H101 (Crystal Diamond)","pv":1,"achat":1000,"membre":1000,"detail":1500,"gamme":"autre"},{"code":"tzzh1284","nom":"Sachet plastique (100 pcs)","pv":4,"achat":7000,"membre":8000,"detail":10000,"gamme":"autre"},{"code":"c5090477","nom":"PH Reagent and Chrome Card","pv":0,"achat":600,"membre":1000,"detail":1500,"gamme":"autre"},{"code":"chazz052c","nom":"FUJIAN CUP (Gobelet Alcalin)","pv":45,"achat":48000,"membre":50000,"detail":60000,"gamme":"autre"},{"code":"det-serviette-mauve","nom":"Serviette hygiénique détail (paquet mauve)","pv":0,"achat":0,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"det-serviette-bleu","nom":"Serviette hygiénique détail (paquet bleu)","pv":0,"achat":0,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"det-serviette-rose","nom":"Serviette hygiénique détail (paquet rose)","pv":0,"achat":0,"membre":3500,"detail":4500,"gamme":"autre"},{"code":"det-protege-vert","nom":"Protège-slip détail (paquet vert)","pv":0,"achat":0,"membre":4000,"detail":5000,"gamme":"autre"}]</script>
 <script>
@@ -399,7 +405,7 @@
     'use strict';
     // Cle publique integree dans le logiciel distribue : la cle chargee doit lui correspondre
     var EXPECTED_PUBLIC = { x: 'jOc4l8S_60IH3_j7_FNYRb1_CBuv_E8XkaGXnSExMxQ', y: 'uFf0S1yqSKGhW-K5aVOWVNhjHTjrbzfupa6tWNUH2Mk' };
-    var K = { key: 'lradmin_key', lic: 'lradmin_licences', rep: 'lradmin_rapports', seq: 'lradmin_seq', fiche: 'lradmin_fiches', coffre: 'lradmin_coffre', sync: 'lradmin_sync' };
+    var K = { key: 'lradmin_key', lic: 'lradmin_licences', rep: 'lradmin_rapports', seq: 'lradmin_seq', fiche: 'lradmin_fiches', coffre: 'lradmin_coffre', sync: 'lradmin_sync', kit: 'lradmin_kit' };
     var ITER = 250000;
     var $ = function (id) { return document.getElementById(id); };
     var signKey = null;     // CryptoKey de signature, en memoire seulement
@@ -598,8 +604,10 @@
         var s = etatSync(); if (!s.sale) { s.sale = true; localStorage.setItem(K.sync, JSON.stringify(s)); }
         clearTimeout(syncT); syncT = setTimeout(synchroniser, 3000);
     }
+    // n° 63 : le kit (documentation) est dans la copie du PC ; la page en ligne (publique) ne l'a pas et le reçoit chiffré ici
+    function kitTexte() { var e = ''; try { e = JSON.parse($('kitReprise').textContent); } catch (x) { /* bloc vide */ } return e || read(K.kit, ''); }
     function instantane() {
-        return { licences: licences(), rapports: reports(), fiches: fiches(), seq: read(K.seq, null), coffre: read(K.coffre, null) };
+        return { licences: licences(), rapports: reports(), fiches: fiches(), seq: read(K.seq, null), coffre: read(K.coffre, null), kit: kitTexte() };
     }
     function fusionner(d) { // même règle que « Restaurer une sauvegarde » : on ajoute ce qui manque, on n'efface rien
         var lic = licences(), ids = {}; lic.forEach(function (l) { ids[l.id] = true; });
@@ -608,6 +616,7 @@
         (d.rapports || []).forEach(function (r) { if (r && !keys[reportKey(r) + r.genereLe]) rep.push(r); });
         var fi = fiches(); Object.keys(d.fiches || {}).forEach(function (t) { if (!fi[t] && d.fiches[t] && typeof d.fiches[t] === 'object') fi[t] = d.fiches[t]; });
         localStorage.setItem(K.lic, JSON.stringify(lic)); localStorage.setItem(K.rep, JSON.stringify(rep)); localStorage.setItem(K.fiche, JSON.stringify(fi));
+        if (d.kit && !read(K.kit, '')) localStorage.setItem(K.kit, JSON.stringify(d.kit));
         var seq = read(K.seq, null);
         if (d.seq && (!seq || (d.seq.annee === seq.annee && d.seq.n > seq.n) || d.seq.annee > seq.annee)) localStorage.setItem(K.seq, JSON.stringify(d.seq));
         return dechiffrerCoffreLocal().then(function (mien) {
@@ -623,6 +632,7 @@
         localStorage.setItem(K.fiche, JSON.stringify(d.fiches || {}));
         if (d.seq) localStorage.setItem(K.seq, JSON.stringify(d.seq));
         if (d.coffre) localStorage.setItem(K.coffre, JSON.stringify(d.coffre)); else localStorage.removeItem(K.coffre);
+        if (d.kit) localStorage.setItem(K.kit, JSON.stringify(d.kit));
         coffre = null;
     }
     function synchroniser() {
@@ -1379,6 +1389,13 @@
         licences().forEach(function (l) { rows.push([l.id, l.n, l.b, fmtTel(l.t), l.ville || '', (l.codes || []).join(' '), l.m, l.p, l.d, l.e || 'À vie', etat(l).label, l.prix || 0, l.notes || '']); });
         var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
         download('longrich-licences-' + ymd(new Date()) + '.csv', csv, 'text/csv');
+    });
+    $('kitGo').addEventListener('click', function () {
+        var kit = kitTexte();
+        if (!kit) { alert('Le kit n\'est pas encore arrivé sur cet appareil : ouvrez une fois l\'outil admin de votre PC (connecté à internet), puis réessayez ici.'); return; }
+        var t = '# Kit de reprise Stock Pro — ' + new Date().toLocaleDateString('fr-FR') + '\n\n' + kit;
+        if ($('kitCle').checked) t += '\n\n---\n\n## Annexe : clé éditeur PROTÉGÉE (enregistrer ce bloc sous « cle-editeur-protegee.json » ; inutilisable sans le code admin)\n\n```json\n' + JSON.stringify(read(K.key, null), null, 1) + '\n```\n';
+        download('Kit de reprise Stock Pro ' + ymd(new Date()) + '.md', t, 'text/markdown');
     });
     $('sKeyBackup').addEventListener('click', function () {
         download('cle-editeur-protegee.json', JSON.stringify(read(K.key, null), null, 1));
