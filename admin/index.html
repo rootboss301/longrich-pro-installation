@@ -167,7 +167,7 @@
     <main>
         <!-- Tableau de bord -->
         <section id="v-dash">
-            <h1>📊 Tableau de bord</h1>
+            <div class="row" style="justify-content:space-between;align-items:center;"><h1>📊 Tableau de bord</h1><button class="btn danger" type="button" id="dashReset" title="Tous les utilisateurs actuels passent dans l'historique ; on repart sur de nouvelles bases">🔄 Réinitialiser (repartir à zéro)</button></div>
             <div class="card hidden" id="dashDemandes" style="border:2px solid #E3A008;background:#FFFBEB;"></div>
             <div class="card hidden" id="dashMaj" style="border:2px solid #0E9F6E;"></div>
             <div class="stats" id="dashStats"></div>
@@ -240,7 +240,7 @@
                         <label class="grow">Rechercher (nom, boutique, téléphone, ville, n° de licence, code SN)<input id="uSearch" autocomplete="off"></label>
                         <label>État
                             <select id="uFilter">
-                                <option value="">Tous</option><option value="suppr">🗑️ Supprimés (historique)</option><option value="ok">Licence active</option><option value="warn">À renouveler</option><option value="off">Terminée</option><option value="life">À vie</option><option value="susp">Suspendus</option><option value="none">Sans licence enregistrée</option>
+                                <option value="">Utilisateurs actuels</option><option value="ok">✅ Licence active</option><option value="warn">⏳ Bientôt à renouveler</option><option value="off">⛔ Terminée (à réactiver)</option><option value="life">À vie</option><option value="suppr">🗂️ Historique (supprimés / désactivés)</option><option value="none">Sans licence enregistrée</option>
                             </select>
                         </label>
                         <button class="btn" id="uRefresh" type="button">🔄 Actualiser</button>
@@ -625,7 +625,7 @@ window.LRPromoForm = (function () {
     // ------------------------------------------------------------------ outils
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function read(k, f) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? f : v; } catch (e) { return f; } }
-    function write(k, v) { localStorage.setItem(k, JSON.stringify(v)); if (k === K.lic || k === K.rep || k === K.seq || k === K.fiche || k === K.coffre) aSynchroniser(); }
+    function write(k, v) { localStorage.setItem(k, JSON.stringify(v)); if (k === K.lic || k === K.arch || k === K.rep || k === K.seq || k === K.fiche || k === K.coffre) aSynchroniser(); }
     function money(v) { return new Intl.NumberFormat('fr-FR').format(Math.round(Number(v) || 0)).replace(/[  ]/g, ' ') + ' FCFA'; }
     function nb(v) { return new Intl.NumberFormat('fr-FR').format(Math.round(Number(v) || 0)).replace(/[  ]/g, ' '); }
     function ymd(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
@@ -817,11 +817,16 @@ window.LRPromoForm = (function () {
     // n° 63 : le kit (documentation) est dans la copie du PC ; la page en ligne (publique) ne l'a pas et le reçoit chiffré ici
     function kitTexte() { var e = ''; try { e = JSON.parse($('kitReprise').textContent); } catch (x) { /* bloc vide */ } return e || read(K.kit, ''); }
     function instantane() {
-        return { licences: licences(), rapports: reports(), fiches: fiches(), seq: read(K.seq, null), coffre: read(K.coffre, null), kit: kitTexte() };
+        return { licences: licences(), supprimees: read(K.arch, []), rapports: reports(), fiches: fiches(), seq: read(K.seq, null), coffre: read(K.coffre, null), kit: kitTexte() };
     }
     function fusionner(d) { // même règle que « Restaurer une sauvegarde » : on ajoute ce qui manque, on n'efface rien
         var lic = licences(), ids = {}; lic.forEach(function (l) { ids[l.id] = true; });
         (d.licences || []).forEach(function (l) { if (l && l.id && !ids[l.id]) { lic.push(l); ids[l.id] = true; } });
+        // une licence supprimée sur un appareil ne revient pas par la fusion
+        var arch = read(K.arch, []), aIds = {}; arch = Array.isArray(arch) ? arch : []; arch.forEach(function (l) { aIds[l.id] = true; });
+        (Array.isArray(d.supprimees) ? d.supprimees : []).forEach(function (l) { if (l && l.id && !aIds[l.id]) { arch.push(l); aIds[l.id] = true; } });
+        lic = lic.filter(function (l) { return !aIds[l.id]; });
+        localStorage.setItem(K.arch, JSON.stringify(arch));
         var rep = reports(), keys = {}; rep.forEach(function (r) { keys[reportKey(r) + r.genereLe] = true; });
         (d.rapports || []).forEach(function (r) { if (r && !keys[reportKey(r) + r.genereLe]) rep.push(r); });
         var fi = fiches(); Object.keys(d.fiches || {}).forEach(function (t) { if (!fi[t] && d.fiches[t] && typeof d.fiches[t] === 'object') fi[t] = d.fiches[t]; });
@@ -840,6 +845,7 @@ window.LRPromoForm = (function () {
     function remplacer(d) {
         localStorage.setItem(K.lic, JSON.stringify(d.licences || [])); localStorage.setItem(K.rep, JSON.stringify(d.rapports || []));
         localStorage.setItem(K.fiche, JSON.stringify(d.fiches || {}));
+        if (Array.isArray(d.supprimees)) localStorage.setItem(K.arch, JSON.stringify(d.supprimees));
         if (d.seq) localStorage.setItem(K.seq, JSON.stringify(d.seq));
         if (d.coffre) localStorage.setItem(K.coffre, JSON.stringify(d.coffre)); else localStorage.removeItem(K.coffre);
         if (d.kit) localStorage.setItem(K.kit, JSON.stringify(d.kit));
@@ -1327,6 +1333,9 @@ window.LRPromoForm = (function () {
             return u;
         });
     }
+    // utilisateur « actuel » = licence active, à vie, bientôt finie ou terminée (à réactiver) ; ni supprimé ni désactivé
+    function actuel(u) { return !u.supprime && ['ok', 'warn', 'life', 'off'].indexOf(u.etat.code) >= 0; }
+    function groupe(u) { return !actuel(u) ? 2 : u.etat.code === 'off' ? 1 : 0; }
     function depuis(iso) {
         var m = (Date.now() - Date.parse(iso)) / 60000;
         if (isNaN(m)) return '';
@@ -1382,23 +1391,26 @@ window.LRPromoForm = (function () {
     function renderUsers() {
         var q = $('uSearch').value.trim().toLowerCase(), qd = q.replace(/\D/g, ''), qm = normMachine(q), f = $('uFilter').value;
         var list = users().filter(function (u) {
-            var c = u.compte || {};
-            if ((f === 'suppr') !== !!u.supprime) return false;
-            if (f === 'susp' && !(c.licence_suspendue || c.suspendu)) return false;
-            if (f === 'none' && u.lic) return false;
-            if (f && f !== 'susp' && f !== 'none' && u.etat.code !== f) return false;
+            // Liste normale : seulement les utilisateurs actuels (licence active ou terminée à réactiver).
+            // Supprimés et désactivés (licence suspendue) : seulement dans l'historique.
+            if (f === 'suppr') { if (!u.supprime && u.etat.code !== 'susp') return false; }
+            else if (f === 'none') { if (u.etat.code !== 'none') return false; }
+            else if (!actuel(u) || (f && u.etat.code !== f)) return false;
             if (!q) return true;
             return [u.nom, u.boutique, u.ville, u.quartier, u.codes.join(' '), u.lics.map(function (l) { return l.id; }).join(' '), u.fiche.note].join(' ').toLowerCase().indexOf(q) >= 0 ||
                 (qd.length >= 3 && u.tel.indexOf(qd) >= 0) || (qm.length >= 4 && u.lics.some(function (l) { return normMachine(l.m).indexOf(qm) >= 0; }));
         }).sort(function (a, b) {
-            return (nonLusDe(b.compte && b.compte.id) - nonLusDe(a.compte && a.compte.id)) ||
+            return (groupe(a) - groupe(b)) || (nonLusDe(b.compte && b.compte.id) - nonLusDe(a.compte && a.compte.id)) ||
                 String(b.compte ? b.compte.last_seen : '').localeCompare(String(a.compte ? a.compte.last_seen : '')) || a.nom.localeCompare(b.nom);
         });
         if (!list.length) { $('uTable').innerHTML = '<p class="muted">' + (q || f ? 'Aucun utilisateur trouvé.' : 'Aucun utilisateur pour le moment : créez une licence avec « ➕ Nouvelle licence ».') + (commData ? '' : ' (Comptes en ligne : connexion internet nécessaire.)') + '</p>'; return; }
+        var titres = ['✅ Licence active', '⛔ Licence terminée — à réactiver', '🗂️ Historique'], g0 = -1;
         $('uTable').innerHTML = '<table><thead><tr><th>Utilisateur</th><th>Téléphone</th><th>Ville</th><th>Licence</th><th>Activité</th><th></th></tr></thead><tbody>' +
             list.map(function (u) {
-                var c = u.compte, nl = c ? nonLusDe(c.id) : 0;
-                return '<tr class="urow" data-u="' + esc(u.tel) + '"><td><b>' + esc(u.nom || 'Sans nom') + '</b>' + (nl ? '<span class="nl">' + nl + ' message(s)</span>' : '') + '<div class="muted">' + esc(u.boutique) + '</div></td>' +
+                var c = u.compte, nl = c ? nonLusDe(c.id) : 0, g = groupe(u);
+                var tete = g !== g0 && f !== 'none' ? '<tr><td colspan="6" style="background:#F3F4F6;font-weight:700;">' + titres[g] + ' (' + list.filter(function (x) { return groupe(x) === g; }).length + ')</td></tr>' : '';
+                g0 = g;
+                return tete + '<tr class="urow" data-u="' + esc(u.tel) + '"><td><b>' + esc(u.nom || 'Sans nom') + '</b>' + (nl ? '<span class="nl">' + nl + ' message(s)</span>' : '') + '<div class="muted">' + esc(u.boutique) + '</div></td>' +
                     '<td>' + esc(fmtTel(u.tel)) + '</td><td>' + esc([u.ville, u.quartier].filter(Boolean).join(' — ')) + '</td>' +
                     '<td><span class="badge ' + u.etat.cls + '">' + esc(u.etat.label) + '</span>' + (u.lic ? '<div class="muted">' + esc(u.lic.p) + (u.lic.e ? ' · fin ' + esc(dateFr(u.etat.code === 'life' ? '' : (u.compte && u.compte.licence_id === u.lic.id && u.compte.licence_fin > u.lic.e ? u.compte.licence_fin : u.lic.e))) : '') + '</div>' : '') +
                     (c && c.suspendu ? '<div><span class="badge b-off">Suspendu (communauté)</span></div>' : '') + '</td>' +
@@ -1571,13 +1583,13 @@ window.LRPromoForm = (function () {
                     function (err) { t.disabled = false; setMsg(err.message, true); });
             }
             else if (t.dataset.la === 'del') {
-                if (!confirm('SUPPRIMER la licence ' + l.id + ' (' + (l.n || '') + ') ?\n\n- Le logiciel du stockiste la perd dès sa prochaine connexion et passe en lecture seule (ses données restent).\n- Il devra refaire une demande d\'activation pour une NOUVELLE licence.\n- Elle disparaît de votre liste, mais reste dans « Supprimés (historique) ».\n\nCela ne peut pas être annulé.')) return;
+                if (!confirm('SUPPRIMER la licence ' + l.id + ' (' + (l.n || '') + ') ?\n\n- Le logiciel du stockiste la perd dès sa prochaine connexion et passe en lecture seule (ses données restent).\n- Il devra refaire une demande d\'activation pour une NOUVELLE licence.\n- Elle disparaît de votre liste, mais reste dans Utilisateurs > « Historique ».\n\nCela ne peut pas être annulé.')) return;
                 t.disabled = true;
                 adminCall('licence_supprimer', { id: l.id, machine: l.m }).then(function () {
                     var arch = read(K.arch, []); arch = Array.isArray(arch) ? arch : [];
                     arch.push(Object.assign({}, l, { supprimee_le: new Date().toISOString() })); write(K.arch, arch);
                     write(K.lic, licences().filter(function (x) { return x.id !== l.id; }));
-                    setMsg('🗑️ Licence ' + l.id + ' supprimée (gardée dans « Supprimés (historique) »).');
+                    setMsg('🗑️ Licence ' + l.id + ' supprimée (gardée dans « Historique »).');
                     if (licences().some(function (x) { return normTel(x.t) === ficheTel; })) renderFiche(); else { $('uFiche').classList.add('hidden'); $('uListBox').classList.remove('hidden'); renderUsers(); }
                 }, function (err) { t.disabled = false; setMsg(err.message, true); });
             }
@@ -1585,19 +1597,10 @@ window.LRPromoForm = (function () {
         }
         if (t.id === 'fSupprUser') {
             var su = users().find(function (x) { return x.tel === ficheTel; }); if (!su) return;
-            if (!confirm('SUPPRIMER ' + (su.nom || fmtTel(su.tel)) + ' ?\n\n- Toutes ses licences sont coupées partout (son logiciel passe en lecture seule, ses données restent).\n- Il disparaît de votre liste, mais reste dans État > « Supprimés (historique) ».\n- Pour revenir, il devra refaire une demande d\'activation et vous lui créerez une NOUVELLE licence.\n\nCela ne peut pas être annulé.')) return;
+            if (!confirm('SUPPRIMER ' + (su.nom || fmtTel(su.tel)) + ' ?\n\n- Toutes ses licences sont coupées partout (son logiciel passe en lecture seule, ses données restent).\n- Il disparaît de votre liste, mais reste dans Utilisateurs > « Historique ».\n- Pour revenir, il devra refaire une demande d\'activation et vous lui créerez une NOUVELLE licence.\n\nCela ne peut pas être annulé.')) return;
             t.disabled = true;
-            var ids = su.lics.map(function (x) { return { id: x.id, machine: x.m }; });
-            if (su.compte && su.compte.licence_id && !ids.some(function (x) { return x.id === su.compte.licence_id; })) ids.push({ id: su.compte.licence_id, machine: '' });
-            ids.reduce(function (pr, x) { return pr.then(function () { return adminCall('licence_supprimer', x); }); }, Promise.resolve()).then(function () {
-                var arch = read(K.arch, []); arch = Array.isArray(arch) ? arch : [];
-                var now = new Date().toISOString();
-                if (su.lics.length) su.lics.forEach(function (x) { arch.push(Object.assign({}, x, { supprimee_le: now })); });
-                else arch.push({ id: 'SANS-LICENCE-' + su.tel, t: su.tel, n: su.nom, b: su.boutique, ville: su.ville, p: 'sans licence', createdAt: now, supprimee_le: now });
-                write(K.arch, arch);
-                var gone = su.lics.map(function (x) { return x.id; });
-                write(K.lic, licences().filter(function (x) { return gone.indexOf(x.id) < 0; }));
-                setMsg('🗑️ ' + (su.nom || 'Utilisateur') + ' supprimé (gardé dans « Supprimés (historique) »).');
+            supprimerUser(su).then(function () {
+                setMsg('🗑️ ' + (su.nom || 'Utilisateur') + ' supprimé (gardé dans « Historique »).');
                 closeFiche(); renderUsers();
             }, function (err) { t.disabled = false; setMsg(err.message, true); });
             return;
@@ -1638,11 +1641,41 @@ window.LRPromoForm = (function () {
         }
     });
 
+    // Supprime un utilisateur : ses licences sont coupées sur le serveur (logiciel en lecture seule), puis rangées dans l'historique.
+    function supprimerUser(su) {
+        var ids = su.lics.map(function (x) { return { id: x.id, machine: x.m }; });
+        if (su.compte && su.compte.licence_id && !ids.some(function (x) { return x.id === su.compte.licence_id; })) ids.push({ id: su.compte.licence_id, machine: '' });
+        return ids.reduce(function (pr, x) { return pr.then(function () { return adminCall('licence_supprimer', x); }); }, Promise.resolve()).then(function () {
+            var arch = read(K.arch, []); arch = Array.isArray(arch) ? arch : [];
+            var now = new Date().toISOString();
+            if (su.lics.length) su.lics.forEach(function (x) { arch.push(Object.assign({}, x, { supprimee_le: now })); });
+            else arch.push({ id: 'SANS-LICENCE-' + su.tel, t: su.tel, n: su.nom, b: su.boutique, ville: su.ville, p: 'sans licence', createdAt: now, supprimee_le: now });
+            write(K.arch, arch);
+            var gone = su.lics.map(function (x) { return x.id; });
+            write(K.lic, licences().filter(function (x) { return gone.indexOf(x.id) < 0; }));
+        });
+    }
+    // Réinitialiser : tous les utilisateurs passent dans l'historique, le tableau de bord repart à zéro
+    $('dashReset').addEventListener('click', function () {
+        if (!signKey) { setMsg('Outil verrouillé : tapez d\'abord votre code administrateur.', true); return; }
+        var tous = users().filter(function (u) { return !u.supprime; });
+        if (!tous.length) { setMsg('Rien à réinitialiser : aucun utilisateur actuel.'); return; }
+        var ok = prompt('RÉINITIALISER le tableau de bord ?\n\n- Les ' + tous.length + ' utilisateur(s) actuels sont supprimés : leurs licences sont coupées, leur logiciel passe en lecture seule (leurs données restent).\n- Ils restent visibles dans Utilisateurs > « Historique ».\n- Pour revenir, chacun refait une demande d\'activation depuis son logiciel.\n\nCela ne peut pas être annulé. Pour confirmer, tapez : ZERO');
+        if (ok == null) return;
+        if (ok.trim().toUpperCase() !== 'ZERO') { setMsg('Réinitialisation annulée (mot de confirmation incorrect).', true); return; }
+        var b = $('dashReset'); b.disabled = true;
+        var faits = 0;
+        tous.reduce(function (pr, u) { return pr.then(function () { return supprimerUser(u).then(function () { faits++; setMsg('Réinitialisation… ' + faits + ' / ' + tous.length); }); }); }, Promise.resolve())
+            .then(function () { setMsg('✅ Tableau de bord remis à zéro : ' + faits + ' utilisateur(s) rangé(s) dans l\'historique.'); },
+                function (err) { setMsg('Arrêt après ' + faits + ' / ' + tous.length + ' : ' + err.message + ' Recliquez sur « Réinitialiser » pour finir.', true); })
+            .then(function () { b.disabled = false; renderDash(); });
+    });
+
     // ------------------------------------------------------------------ tableau de bord
     function renderDash() {
-        var list = licences(), us = users();
+        var list = licences(), tous = users(), us = tous.filter(actuel);
         var c = { ok: 0, warn: 0, off: 0, life: 0, susp: 0, none: 0 };
-        us.forEach(function (u) { c[u.etat.code] = (c[u.etat.code] || 0) + 1; });
+        tous.forEach(function (u) { if (!u.supprime) c[u.etat.code] = (c[u.etat.code] || 0) + 1; });
         var y = String(new Date().getFullYear());
         var caY = list.filter(function (l) { return String(l.createdAt).slice(0, 4) === y; }).reduce(function (t, l) { return t + (l.prix || 0); }, 0);
         var caT = list.reduce(function (t, l) { return t + (l.prix || 0); }, 0);
