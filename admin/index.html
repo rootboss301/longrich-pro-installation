@@ -235,6 +235,7 @@
             <div id="uListBox">
                 <h1>👥 Utilisateurs</h1>
                 <div class="card hidden" id="uDemandes" style="border:2px solid #E3A008;background:#FFFBEB;"></div>
+                <div class="card hidden" id="uCodes" style="border:2px solid #2563EB;background:#EFF6FF;"></div>
                 <div class="card">
                     <div class="row">
                         <label class="grow">Rechercher (nom, boutique, téléphone, ville, n° de licence, code SN)<input id="uSearch" autocomplete="off"></label>
@@ -986,10 +987,12 @@ window.LRPromoForm = (function () {
         var parVersion = {}; // C6 : une ligne par testeur sur le serveur, une seule ligne ici
         var versUniques = vers.filter(function (v) { var g = parVersion[v.version]; if (g) { if (v.test_licence) g.push(v.test_licence); return false; } parVersion[v.version] = v.test_licence ? [v.test_licence] : []; return true; });
         $('uList').innerHTML = versUniques.length ? '<table><thead><tr><th>Version</th><th>Publiée le</th><th>Nouveautés</th><th>Lien</th><th></th></tr></thead><tbody>' +
-            versUniques.map(function (v) {
-                return '<tr><td><b>' + esc(v.version) + '</b>' + (v.obligatoire ? ' <span class="badge b-off">Importante</span>' : '') + (v.test_licence ? ' <span class="badge b-off">En test : ' + esc(parVersion[v.version].join(', ')) + '</span>' : '') + '</td><td>' + esc(dateFr(v.created_at)) + '</td>' +
+            versUniques.map(function (v, iv) {
+                // n° 99 : les 2 versions précédentes (signées) peuvent être réactivées en cas de pépin
+                var reac = iv >= 1 && iv <= 2 && !v.test_licence && v.sha256 && v.sig ? '<button class="btn" data-reactiver="' + v.id + '" data-v="' + esc(v.version) + '" type="button">♻️ Réactiver</button> ' : '';
+                return '<tr><td><b>' + esc(v.version) + '</b>' + (v.retour ? ' <span class="badge b-off">Réactivée</span>' : '') + (v.obligatoire ? ' <span class="badge b-off">Importante</span>' : '') + (v.test_licence ? ' <span class="badge b-off">En test : ' + esc(parVersion[v.version].join(', ')) + '</span>' : '') + '</td><td>' + esc(dateFr(v.created_at)) + '</td>' +
                     '<td style="white-space:pre-line;">' + esc(v.notes || '—') + '</td><td style="word-break:break-all;">' + esc(v.lien || '—') + '</td>' +
-                    '<td style="white-space:nowrap;">' + (v.test_licence ? '<button class="btn pri" data-pourtous="' + v.id + '" type="button">✅ Activer pour tous</button> ' : '') + '<button class="btn" data-retirer="' + v.id + '" type="button">Retirer</button></td></tr>';
+                    '<td style="white-space:nowrap;">' + reac + (v.test_licence ? '<button class="btn pri" data-pourtous="' + v.id + '" type="button">✅ Activer pour tous</button> ' : '') + '<button class="btn" data-retirer="' + v.id + '" type="button">Retirer</button></td></tr>';
             }).join('') + '</tbody></table>' : '<p class="muted">Aucune version publiée.</p>';
         var who = function (id) { var c = byId[id]; return c ? '<a href="#" data-ufiche="' + esc(normTel(c.tel)) + '">' + esc(nomDe(c)) + '</a> <span class="muted">(' + esc(telServeur(c.tel)) + ')</span>' : '<span class="muted">compte supprimé</span>'; };
         $('cReports').innerHTML = sigs.length ? '<table><thead><tr><th>Date</th><th>De</th><th>Contre</th><th>Motif</th><th>Message signalé</th><th></th></tr></thead><tbody>' +
@@ -1046,12 +1049,31 @@ window.LRPromoForm = (function () {
                 ? 'Chez chaque stockiste connecté, elle se télécharge en arrière-plan et s\'installe toute seule à la fermeture du logiciel (jamais pendant une vente) ; leurs données sont conservées.'
                 : '⚠️ GitHub ne donne pas l\'empreinte du fichier : les stockistes devront cliquer « Lancer la mise à jour ».') + '</p>' +
             (relData.notes ? '<div style="white-space:pre-line;background:#F8FAFC;border-radius:8px;padding:10px;margin:8px 0;">' + esc(relData.notes) + '</div>' : '') +
-            '<div class="row" style="align-items:flex-end;"><label class="grow">Licences des testeurs (2 ou 3, séparées par une virgule — conseillé)<input id="majTest" value="' + esc(test) + '" placeholder="ex. LIC-2026-0001, LIC-2026-0007"></label>' +
+            majTesteursHTML(test) +
+            '<div class="row" style="align-items:flex-end;"><label class="grow">Licences des testeurs (cochées ci-dessus, ou tapées, séparées par une virgule — 5 au plus)<input id="majTest" value="' + esc(test) + '" placeholder="ex. LIC-2026-0001, LIC-2026-0007"></label>' +
             '<button class="btn" type="button" data-majpub="test">🧪 Essayer d\'abord chez ces testeurs</button>' +
             '<button class="btn pri" type="button" data-majpub="tous">📣 Lancer la mise à jour pour tous</button></div>' +
             '<label style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;"><input type="checkbox" id="majOblig"> Mise à jour importante (sans « Plus tard »)</label>' +
             '<div id="majMsg" class="ok" style="margin-top:6px;"></div>';
     }
+    // n° 94 : choisir les stockistes testeurs dans une liste (au lieu de taper leurs n° de licence)
+    function majTesteursHTML(test) {
+        var pris = String(test || '').split(/[\s,;]+/).filter(Boolean);
+        var cs = ((commData && commData.comptes) || []).filter(function (c) { return !c.est_editeur && c.licence_id; })
+            .sort(function (a, b) { return String(a.boutique || a.nom || '').localeCompare(String(b.boutique || b.nom || ''), 'fr'); });
+        if (!cs.length) return '<p class="muted">Aucun stockiste avec une licence en ligne : tapez le n° de licence ci-dessous.</p>';
+        return '<p style="margin:10px 0 4px;"><b>Envoyer d\'abord chez :</b> <span class="muted">(cochez 1 à 5 stockistes testeurs)</span></p>' +
+            '<div style="max-height:220px;overflow:auto;border:1px solid #E2E8F0;border-radius:8px;padding:6px 10px;">' + cs.map(function (c) {
+                return '<label style="flex-direction:row;align-items:center;gap:8px;margin:4px 0;"><input type="checkbox" data-majlic="' + esc(c.licence_id) + '"' + (pris.indexOf(c.licence_id) !== -1 ? ' checked' : '') + '> <b>' + esc(c.boutique || c.nom || 'Sans nom') + '</b>' +
+                    '<span class="muted">' + esc([c.nom && c.boutique ? c.nom : '', c.ville || '', c.licence_id, c.version_app ? 'v' + c.version_app : ''].filter(Boolean).join(' · ')) + '</span></label>';
+            }).join('') + '</div>';
+    }
+    $('dashMaj').addEventListener('change', function (e) {
+        if (!e.target.dataset || !e.target.dataset.majlic) return;
+        var coches = [].slice.call($('dashMaj').querySelectorAll('[data-majlic]:checked')).map(function (x) { return x.dataset.majlic; });
+        if (coches.length > 5) { e.target.checked = false; alert('5 testeurs au plus.'); return; }
+        $('majTest').value = coches.join(', ');
+    });
     $('dashMaj').addEventListener('click', function (e) {
         var b = e.target.closest('[data-majpub]'); if (!b || !relData) return;
         var test = b.dataset.majpub === 'test' ? $('majTest').value.trim() : '';
@@ -1082,7 +1104,7 @@ window.LRPromoForm = (function () {
             }, function (er) { setMsg(er.message, true); });
             return;
         }
-        var c = commData && (commData.comptes || []).find(function (x) { return x.id === (b.dataset.susp || b.dataset.suppr || b.dataset.lsusp || b.dataset.lprol); });
+        var c = commData && (commData.comptes || []).find(function (x) { return x.id === (b.dataset.susp || b.dataset.suppr || b.dataset.lsusp || b.dataset.lprol || b.dataset.robot || b.dataset.resetcode); });
         var nom = c ? nomDe(c) : '';
         var p = null;
         if (b.dataset.pourtous) {
@@ -1091,6 +1113,17 @@ window.LRPromoForm = (function () {
         } else if (b.dataset.retirer) {
             if (!confirm('Retirer cette version ? Les logiciels n\'afficheront plus ce message.')) return;
             p = adminCall('retirer_version', { id: Number(b.dataset.retirer) });
+        } else if (b.dataset.reactiver) {
+            if (!confirm('Réactiver la version ' + b.dataset.v + ' pour TOUS les stockistes ?\n\nLes versions plus récentes sont retirées. Chaque logiciel réinstalle ' + b.dataset.v + ' tout seul à sa prochaine connexion (données conservées).')) return;
+            p = adminCall('reactiver_version', { id: Number(b.dataset.reactiver) });
+        } else if (b.dataset.resetcode) { // n° 102
+            var ok1 = b.dataset.val === '1';
+            if (!confirm(ok1 ? 'Confirmer la remise à zéro du code de ' + nom + ' ?\n\nIl pourra entrer UNE fois avec le code 0000 (sur l\'ordinateur de la demande), puis choisira un nouveau code.' : 'Retirer la demande de code oublié de ' + nom + ' ?')) return;
+            p = adminCall('reset_code', { id: b.dataset.resetcode, actif: ok1 });
+        } else if (b.dataset.robot) { // n° 100
+            var ra = b.dataset.val === '1';
+            if (!confirm((ra ? 'Autoriser ' : 'Retirer ') + 'le robot de check-in ' + (ra ? 'à ' : 'à ') + nom + ' ?\n\nLe changement arrive dans son logiciel en quelques minutes (avec internet).')) return;
+            p = adminCall('robot', { id: b.dataset.robot, actif: ra });
         } else if (b.dataset.traiter) p = adminCall('traiter', { id: Number(b.dataset.traiter) });
         else if (b.dataset.susp) {
             var susp = b.dataset.val === '1';
@@ -1388,7 +1421,21 @@ window.LRPromoForm = (function () {
         });
     });
     setInterval(loadDemandes, 2 * 60000);
+    // n° 102 : demandes « Code oublié » envoyées depuis l'écran de connexion du logiciel
+    function renderCodes() {
+        var l = (commData && commData.comptes || []).filter(function (c) { return c.code_oubli_at; });
+        $('uCodes').classList.toggle('hidden', !l.length);
+        $('uCodes').innerHTML = '<h3 style="margin-top:0;">🔐 Codes oubliés (' + l.length + ')</h3>' +
+            '<p class="muted" style="margin:0 0 8px;">Vérifiez la personne (appel ou WhatsApp), puis confirmez : elle entre <b>une seule fois</b> avec le code <b>0000</b> et choisit un nouveau code.</p>' +
+            l.map(function (c) {
+                return '<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid #DBEAFE;padding:6px 0;"><span><b>' + esc(c.boutique || c.nom || '?') + '</b> — ' + esc(c.app_utilisateur || '') +
+                    ' — tél. donné : ' + esc(c.code_oubli_tel || '?') + ' <span class="muted">(' + esc(dateFr(c.code_oubli_at)) + ')</span></span>' +
+                    (c.code_reset ? '<span><span class="badge b-ok">✅ Confirmé : il peut entrer avec 0000</span> <button class="btn" type="button" data-resetcode="' + esc(c.id) + '" data-val="0">Annuler</button></span>'
+                        : '<span><button class="btn pri" type="button" data-resetcode="' + esc(c.id) + '" data-val="1">✅ Confirmer (code 0000)</button> <button class="btn" type="button" data-resetcode="' + esc(c.id) + '" data-val="0">Refuser</button></span>') + '</div>';
+            }).join('');
+    }
     function renderUsers() {
+        renderCodes();
         var q = $('uSearch').value.trim().toLowerCase(), qd = q.replace(/\D/g, ''), qm = normMachine(q), f = $('uFilter').value;
         var list = users().filter(function (u) {
             // Liste normale : seulement les utilisateurs actuels (licence active ou terminée à réactiver).
@@ -1451,7 +1498,15 @@ window.LRPromoForm = (function () {
             '<label>Téléphone<input value="' + esc(fmtTel(u.tel)) + '" disabled></label>' + champ('Ville', 'ville', u.ville) +
             champ('Quartier', 'quartier', u.quartier) + champ('Code(s) SN', 'codes', u.codes.join(', ')) +
             '<label class="full">Note privée (le stockiste ne la voit jamais)<textarea data-fi="note" rows="2">' + esc(f.note || '') + '</textarea></label></div>' +
-            '<div class="row" style="margin-top:10px;"><button class="btn pri" type="button" id="fSave">💾 Enregistrer la fiche</button></div></div>' +
+            '<div class="row" style="margin-top:10px;"><button class="btn pri" type="button" id="fSave">💾 Enregistrer la fiche</button></div>' +
+            // n° 96 : connexion au logiciel (envoyée par le logiciel du stockiste, mise à jour s'il change de code)
+            '<div style="margin-top:14px;padding:12px;border-radius:10px;background:#F0FDF4;border:1px solid #BBF7D0;"><b>🔑 Connexion au logiciel</b>' +
+            (c && c.app_utilisateur
+                ? '<div style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:6px;"><span class="muted">' + (/^SN/i.test(c.app_utilisateur) ? 'SN du stockiste' : 'Ancien nom (avant 2026.12.8)') + '</span><b style="font-size:1.05rem;">' + esc(c.app_utilisateur) + '</b>' +
+                  '<span class="muted">Code (4 chiffres)</span><b style="font-size:1.05rem;letter-spacing:2px;">' + esc(c.app_code || '—') + '</b></div>' +
+                  '<div class="muted" style="margin-top:4px;">Reçu le ' + esc(dateFr(c.app_acces_at)) + ' (mis à jour tout seul quand le stockiste change son code)</div>'
+                : '<div class="muted" style="margin-top:6px;">Pas encore reçu : il arrive quand le stockiste (version 2026.12.8 ou plus) choisit son SN et son code, avec internet.</div>') +
+            '</div></div>' +
             // Licence
             '<div class="card"><h3>🔑 Licence</h3>' + (l ?
                 '<table><tbody><tr><td class="muted">Numéro</td><td><b>' + esc(l.id) + '</b></td></tr><tr><td class="muted">Formule</td><td>' + esc(l.p) + '</td></tr>' +
@@ -1469,6 +1524,8 @@ window.LRPromoForm = (function () {
             '<div class="card"><h3>🎛️ Contrôle</h3><div class="row">' +
             (c ? '<button class="btn" type="button" data-lprol="' + esc(c.id) + '">📅 Prolonger</button>' + '<button class="btn" type="button" data-rapport="' + esc(c.id) + '">📊 Rapport d\'activité</button>' +
                 '<button class="btn" type="button" data-lsusp="' + esc(c.id) + '" data-val="' + (c.licence_suspendue ? '0' : '1') + '">' + (c.licence_suspendue ? '🔓 Réactiver la licence' : '🔒 Suspendre la licence') + '</button>' : '') +
+            (c && c.code_oubli_at && !c.code_reset ? '<button class="btn pri" type="button" data-resetcode="' + esc(c.id) + '" data-val="1">🔐 Confirmer code oublié (0000)</button>' : '') +
+            (c ? '<button class="btn' + (c.robot_actif ? ' pri' : '') + '" type="button" data-robot="' + esc(c.id) + '" data-val="' + (c.robot_actif ? '0' : '1') + '">' + (c.robot_actif ? '🤖 Robot check-in : AUTORISÉ (retirer)' : '🤖 Autoriser le robot check-in') + '</button>' : '') +
             '<button class="btn" type="button" id="fUnlock">🔓 Code de déblocage</button>' +
             (l ? '<button class="btn" type="button" id="fNewPc">🖥️ Nouvel ordinateur</button>' : '') +
             (c ? '<button class="btn" type="button" data-susp="' + esc(c.id) + '" data-val="' + (c.suspendu ? '0' : '1') + '">' + (c.suspendu ? '▶ Réactiver dans la communauté' : '⏸ Suspendre de la communauté') + '</button>' +
