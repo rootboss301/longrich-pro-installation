@@ -173,6 +173,7 @@
             <div class="stats" id="dashStats"></div>
             <div class="card"><h3>⏳ À renouveler dans les 30 jours (ou terminées depuis peu)</h3><div id="dashRenew"></div></div>
             <div class="card"><h3>🔔 À surveiller</h3><div id="dashAlerts"></div></div>
+            <div class="card"><h3>💻 Appareils <span class="muted">(une licence = un ordinateur ; un nouvel ordinateur attend votre code à 6 caractères)</span></h3><div id="dashPostes"></div></div>
             <div class="card"><h3>🐞 Erreurs chez les stockistes <span class="muted">(30 derniers jours, envoyées automatiquement)</span></h3><div id="dashErr"></div></div>
         </section>
 
@@ -1122,7 +1123,7 @@ window.LRPromoForm = (function () {
             p = adminCall('reset_code', { id: b.dataset.resetcode, actif: ok1 });
         } else if (b.dataset.robot) { // n° 100
             var ra = b.dataset.val === '1';
-            if (!confirm((ra ? 'Autoriser ' : 'Retirer ') + 'le robot de check-in ' + (ra ? 'à ' : 'à ') + nom + ' ?\n\nLe changement arrive dans son logiciel en quelques minutes (avec internet).')) return;
+            if (!confirm((ra ? 'Autoriser ' : 'Retirer ') + 'le robot checking ' + (ra ? 'à ' : 'à ') + nom + ' ?\n\nLe changement arrive dans son logiciel en quelques minutes (avec internet).')) return;
             p = adminCall('robot', { id: b.dataset.robot, actif: ra });
         } else if (b.dataset.traiter) p = adminCall('traiter', { id: Number(b.dataset.traiter) });
         else if (b.dataset.susp) {
@@ -1525,7 +1526,7 @@ window.LRPromoForm = (function () {
             (c ? '<button class="btn" type="button" data-lprol="' + esc(c.id) + '">📅 Prolonger</button>' + '<button class="btn" type="button" data-rapport="' + esc(c.id) + '">📊 Rapport d\'activité</button>' +
                 '<button class="btn" type="button" data-lsusp="' + esc(c.id) + '" data-val="' + (c.licence_suspendue ? '0' : '1') + '">' + (c.licence_suspendue ? '🔓 Réactiver la licence' : '🔒 Suspendre la licence') + '</button>' : '') +
             (c && c.code_oubli_at && !c.code_reset ? '<button class="btn pri" type="button" data-resetcode="' + esc(c.id) + '" data-val="1">🔐 Confirmer code oublié (0000)</button>' : '') +
-            (c ? '<button class="btn' + (c.robot_actif ? ' pri' : '') + '" type="button" data-robot="' + esc(c.id) + '" data-val="' + (c.robot_actif ? '0' : '1') + '">' + (c.robot_actif ? '🤖 Robot check-in : AUTORISÉ (retirer)' : '🤖 Autoriser le robot check-in') + '</button>' : '') +
+            (c ? '<button class="btn' + (c.robot_actif ? ' pri' : '') + '" type="button" data-robot="' + esc(c.id) + '" data-val="' + (c.robot_actif ? '0' : '1') + '">' + (c.robot_actif ? '🤖 Robot checking : AUTORISÉ (retirer)' : '🤖 Autoriser le robot checking') + '</button>' : '') +
             '<button class="btn" type="button" id="fUnlock">🔓 Code de déblocage</button>' +
             (l ? '<button class="btn" type="button" id="fNewPc">🖥️ Nouvel ordinateur</button>' : '') +
             (c ? '<button class="btn" type="button" data-susp="' + esc(c.id) + '" data-val="' + (c.suspendu ? '0' : '1') + '">' + (c.suspendu ? '▶ Réactiver dans la communauté' : '⏸ Suspendre de la communauté') + '</button>' +
@@ -1777,8 +1778,42 @@ window.LRPromoForm = (function () {
         comptes.filter(function (x) { return x.licence_suspendue; }).forEach(function (x) {
             alerts.push('<li>🔒 Licence suspendue : <a href="#" data-ufiche="' + esc(normTel(x.tel)) + '">' + esc(nomDe(x)) + '</a></li>');
         });
+        // n° 105 : ordinateurs par licence, nouveaux en attente (code à donner au téléphone), blocage
+        var postes = commData.postes || [], parLic = {}, nOk = {};
+        comptes.forEach(function (c) { if (c.licence_id) parLic[c.licence_id] = c; });
+        postes.forEach(function (p) { if (p.etat === 'ok') nOk[p.licence_id] = (nOk[p.licence_id] || 0) + 1; });
+        var quiP = function (p) { var c = parLic[p.licence_id]; return c ? '<a href="#" data-ufiche="' + esc(normTel(c.tel)) + '">' + esc(nomDe(c)) + '</a>' : esc(p.licence_id); };
+        postes.filter(function (p) { return p.etat === 'attente'; }).forEach(function (p) {
+            alerts.unshift('<li>💻 <b>Nouvel ordinateur en attente</b> : ' + quiP(p) + ' (' + esc(p.nom_pc || p.machine) + ') — code à lui donner : <b style="font-size:1.1rem;letter-spacing:2px;">' + esc(p.code || '—') + '</b></li>');
+        });
+        var ordre = { attente: 0, bloque: 1, ok: 2 };
+        var lp = postes.slice().sort(function (a, b) { return (ordre[a.etat] - ordre[b.etat]) || String(a.licence_id).localeCompare(String(b.licence_id)); });
+        $('dashPostes').innerHTML = '<div style="margin-bottom:10px;">🤖 <b>Robot checking</b> : <button class="btn sm pri" type="button" data-rtous="1">Autoriser pour tous</button> <button class="btn sm" type="button" data-rtous="0">Retirer pour tous</button> <span class="muted">(ou un par un dans la fiche de chaque stockiste)</span></div>' +
+            (lp.length ? '<table><thead><tr><th>Stockiste</th><th>Ordinateur</th><th>État</th><th>Vu le</th><th></th></tr></thead><tbody>' + lp.map(function (p) {
+                var etat = p.etat === 'attente' ? '<span class="badge b-warn">En attente — code <b>' + esc(p.code || '—') + '</b></span>' : p.etat === 'bloque' ? '<span class="badge b-off">Bloqué</span>' : '<span class="badge b-ok">Autorisé</span>';
+                var d = 'data-lic="' + esc(p.licence_id) + '" data-m="' + esc(p.machine) + '"';
+                var btns = p.etat === 'attente' ? '<button class="btn sm pri" type="button" data-pe="ok" ' + d + '>Autoriser</button> <button class="btn sm danger" type="button" data-pe="bloque" ' + d + '>Bloquer</button>'
+                    : p.etat === 'bloque' ? '<button class="btn sm" type="button" data-pe="ok" ' + d + '>Débloquer</button>' : '<button class="btn sm danger" type="button" data-pe="bloque" ' + d + '>Bloquer</button>';
+                return '<tr><td>' + quiP(p) + '<div class="muted">' + (nOk[p.licence_id] || 0) + ' ordinateur(s) autorisé(s)</div></td><td>' + esc(p.nom_pc || '—') + '<div class="muted">' + esc(p.machine) + (p.version ? ' · v' + esc(p.version) : '') + '</div></td><td>' + etat + '</td><td>' + esc(p.derniere ? new Date(p.derniere).toLocaleString('fr-FR') : '—') + '</td><td class="n">' + btns + '</td></tr>';
+            }).join('') + '</tbody></table>' : '<p class="muted">Aucun ordinateur connu pour le moment (ils apparaissent à leur première vérification de licence).</p>');
         $('dashAlerts').innerHTML = alerts.length ? '<ul style="margin:0;padding-left:18px;line-height:1.9;">' + alerts.join('') + '</ul>' : '<p class="muted">Rien à signaler.</p>';
     }
+    $('dashPostes').addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-pe], button[data-rtous]');
+        if (!b) return; // liens « fiche » : gérés par le clic général de l'écran
+        var p;
+        if (b.dataset.rtous) {
+            var on = b.dataset.rtous === '1';
+            if (!confirm((on ? 'AUTORISER' : 'RETIRER') + ' le robot checking pour TOUS les stockistes ?\n\nLe changement arrive dans chaque logiciel en quelques minutes (avec internet).')) return;
+            p = adminCall('robot_tous', { actif: on });
+        } else {
+            var ok = b.dataset.pe === 'ok';
+            if (!confirm(ok ? 'Autoriser cet ordinateur sans code ?\n\nIl pourra utiliser la licence (même date de fin, ventes partagées toutes les heures).' : 'Bloquer cet ordinateur ?\n\nIl passera en lecture seule à sa prochaine connexion internet. Les autres ordinateurs de la licence continuent.')) return;
+            p = adminCall('poste_etat', { licence_id: b.dataset.lic, machine: b.dataset.m, etat: b.dataset.pe });
+        }
+        b.disabled = true;
+        p.then(function () { commData = null; return loadComm(); }, function (err) { b.disabled = false; alert(err.message); });
+    });
     $('dashAlerts').addEventListener('click', function (e) {
         var a = e.target.closest('[data-goto]'); if (!a) return;
         e.preventDefault(); show(a.dataset.goto);
