@@ -11,34 +11,42 @@
      les chiffres arrivent chiffrés et sont déchiffrés ici, sur le téléphone. -->
 <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #F4F7F6; color: #1F2937; }
-    header { background: #0E9F6E; color: #fff; padding: 16px; }
-    header h1 { margin: 0; font-size: 1.25rem; }
-    header p { margin: 4px 0 0; opacity: .9; font-size: .85rem; }
-    main { max-width: 960px; margin: 0 auto; padding: 12px; }
-    .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 12px; }
-    .tabs button { flex: 0 0 auto; border: 1px solid #D0D7E2; background: #fff; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: .9rem; cursor: pointer; }
-    .tabs button.on { background: #0E9F6E; color: #fff; border-color: #0E9F6E; font-weight: 700; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-    .kpi { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-    .kpi small { color: #5B6575; display: block; }
-    .kpi b { font-size: 1.25rem; color: #0B7A55; }
-    section { background: #fff; border-radius: 12px; padding: 12px; margin-top: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-    h2 { font-size: 1rem; margin: 0 0 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #EEF2F7; vertical-align: top; }
-    th { color: #5B6575; font-weight: 600; font-size: .8rem; }
-    td.n { text-align: right; white-space: nowrap; }
-    .prod { color: #5B6575; font-size: .8rem; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { background: #E7F6F0; border-radius: 999px; padding: 4px 10px; font-size: .85rem; }
-    .chip.rouge { background: #FDECEC; color: #B91C1C; }
-    .msg { text-align: center; padding: 40px 16px; color: #5B6575; }
-    .vieux { color: #B45309; font-weight: 700; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #F3F6F5; color: #13231D; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    header { background: #0B5D43; color: #fff; padding: 20px 20px 76px; }
+    header > *, main { max-width: 560px; margin-left: auto; margin-right: auto; }
+    header h1 { margin-top: 0; margin-bottom: 0; font-size: 1.35rem; font-weight: 700; overflow-wrap: anywhere; }
+    header p { margin-top: 3px; margin-bottom: 0; color: #CDE7DC; font-size: .9rem; }
+    main { padding: 0 16px 32px; margin-top: -58px; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: #084832; border-radius: 12px; padding: 4px; }
+    .tabs button { min-height: 44px; border: 0; background: none; color: #fff; border-radius: 9px; font: inherit; font-size: .92rem; cursor: pointer; }
+    .tabs button.on { background: #fff; color: #0B5D43; font-weight: 700; }
+    button:focus-visible, summary:focus-visible { outline: 3px solid #E0892B; outline-offset: 2px; }
+    .bloc { background: #fff; border-radius: 16px; padding: 18px; margin-top: 12px; }
+    .gris { color: #5C6F67; font-size: .9rem; margin: 0; }
+    .ca { font-size: clamp(2rem, 10vw, 2.6rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+    .ca small { font-size: 1rem; letter-spacing: 0; color: #5C6F67; font-weight: 600; }
+    .plus { color: #0B7A4B; font-weight: 600; } .moins { color: #B45309; font-weight: 600; }
+    .trois { display: grid; grid-template-columns: 1.5fr 1fr .8fr; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #E4EAE7; }
+    .trois b { display: block; font-size: 1.1rem; }
+    h2 { font-size: 1.05rem; margin: 0 0 6px; }
+    .l { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid #E4EAE7; }
+    .l:last-child { border-bottom: 0; padding-bottom: 0; }
+    .l > :first-child { min-width: 0; overflow-wrap: anywhere; }
+    .l > :last-child { text-align: right; white-space: nowrap; font-weight: 700; }
+    .barres { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 128px; margin-top: 12px; text-align: center; }
+    .barres div { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; font-size: .78rem; color: #5C6F67; }
+    .barres i { display: block; background: #A9D3C1; border-radius: 5px 5px 0 0; margin-top: 3px; min-height: 2px; }
+    .barres .auj i { background: #0B5D43; } .barres .auj { color: #13231D; font-weight: 700; }
+    .alerte { background: #FFF4E2; color: #7A3E05; } .alerte .gris { color: #7A3E05; } .alerte .l { border-color: #F3DDBB; }
+    .rouge { color: #B42318; }
+    summary { cursor: pointer; font-weight: 700; min-height: 28px; }
+    details[open] summary { margin-bottom: 4px; }
+    .msg { text-align: center; padding: 48px 16px; color: #5C6F67; }
+    .vieux { color: #FFD79A; font-weight: 700; }
 </style>
 </head>
 <body>
-<header><h1 id="titre">📊 Suivi de ma boutique</h1><p id="maj">Chargement…</p></header>
+<header><h1 id="titre">Suivi de ma boutique</h1><p id="maj">Chargement…</p></header>
 <main id="app"><p class="msg">Chargement…</p></main>
 <script>
 (function () {
@@ -55,6 +63,7 @@
     function erreur(t) { $('app').innerHTML = '<p class="msg">' + esc(t) + '</p>'; $('maj').textContent = ''; }
 
     if (!/^[A-Za-z0-9_-]{43}$/.test(secret)) { erreur('Lien incomplet. Ouvrez le lien entier reçu par WhatsApp.'); return; }
+    if (typeof DecompressionStream === 'undefined') { erreur('Ce navigateur est trop ancien. Mettez à jour votre téléphone ou ouvrez le lien avec Chrome.'); return; }
     var idP = sha('id:' + secret).then(hex);
     var cleP = sha('cle:' + secret).then(function (h) { return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['decrypt']); });
 
@@ -74,30 +83,51 @@
     function afficherMaj() {
         if (!donnees) return;
         var m = Math.round((Date.now() - Date.parse(donnees.at)) / 60000);
-        var t = m < 1 ? 'à l\'instant' : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : 'le ' + new Date(donnees.at).toLocaleString('fr-FR');
-        $('maj').innerHTML = 'Mis à jour ' + esc(t) + (m > 30 ? ' <span class="vieux">(l\'ordinateur de la boutique n\'est pas connecté)</span>' : '') + ' · lecture seule';
+        var t = m < 1 ? 'à l\'instant' : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : 'le ' + new Date(donnees.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+        $('maj').innerHTML = 'Mis à jour ' + esc(t) + (m > 30 ? '<br><span class="vieux">L\'ordinateur de la boutique est éteint ou sans internet.</span>' : '');
+    }
+    function memeJour(a, b) { return new Date(a).toDateString() === new Date(b).toDateString(); }
+    function quand(iso) {
+        var d = new Date(iso), h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        return memeJour(d, Date.now()) ? h : memeJour(d, Date.now() - 86400000) ? 'Hier, ' + h : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + h;
+    }
+    function court(n) { return n >= 1e6 ? String(Math.round(n / 1e5) / 10).replace('.', ',') + ' M' : n >= 1000 ? Math.round(n / 1000) + ' k' : String(n || ''); }
+    function ligne(titre, sous, droite) { return '<div class="l"><div><b>' + esc(titre) + '</b>' + (sous ? '<p class="gris">' + esc(sous) + '</p>' : '') + '</div><div>' + droite + '</div></div>'; }
+    function produits(l) { return l.map(function (x) { return x[0] + ' ×' + x[1]; }).join(', '); }
+    // Pli (<details>) : reste ouvert quand la page s'actualise toute seule
+    var ouverts = {};
+    function pli(id, titre, corps) { return '<details class="bloc" data-pli="' + id + '"' + (ouverts[id] ? ' open' : '') + '><summary>' + titre + '</summary>' + corps + '</details>'; }
+    function ecart(p) {
+        if (p.avant == null || (!p.avant && !p.ca)) return '';
+        var e = p.ca - p.avant, q = { jour: memeJour(donnees.at, Date.now()) ? 'qu\'hier à la même heure' : 'que la veille à la même heure', semaine: 'que la semaine passée au même moment', mois: 'que le mois passé au même moment', annee: 'que l\'an passé au même moment' }[periode];
+        return !e ? '<p class="gris">Autant ' + q + '</p>' : '<p class="gris"><span class="' + (e > 0 ? 'plus">+ ' : 'moins">− ') + esc(fcfa(Math.abs(e))) + '</span> ' + (e > 0 ? 'de plus ' : 'de moins ') + q + '</p>';
     }
     function afficher() {
-        var d = donnees, p = d.periodes[periode];
-        $('titre').textContent = '📊 ' + (d.boutique || 'Suivi de ma boutique');
+        var d = donnees, p = d.periodes[periode], actuel = memeJour(d.at, Date.now());
+        $('titre').textContent = d.boutique || 'Suivi de ma boutique';
         document.title = d.boutique ? d.boutique + ' — suivi' : 'Suivi de ma boutique';
         afficherMaj();
-        var noms = { jour: "Aujourd'hui", semaine: 'Semaine', mois: 'Mois', annee: 'Année' };
+        var noms = { jour: 'Jour', semaine: 'Semaine', mois: 'Mois', annee: 'Année' };
+        var titre = periode === 'jour' && !actuel ? 'Dernier jour reçu : ' + new Date(d.at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : p.titre;
+        var vides = d.manque.filter(function (x) { return x[1] <= 0; }).length, sup = d.supprimees || [], max = Math.max.apply(null, (d.jours || []).map(function (x) { return x[1]; }).concat(1));
+        var ventes = (d.recentes || []).map(function (v) { return ligne(v.nom, quand(v.at) + ' · ' + produits(v.produits), esc(fcfa(v.total)) + '<p class="gris">' + esc(pv(v.pv)) + ' PV</p>'); });
         $('app').innerHTML =
-            '<div class="tabs" role="tablist">' + Object.keys(noms).map(function (k) { return '<button type="button" role="tab" aria-selected="' + (k === periode) + '" class="' + (k === periode ? 'on' : '') + '" data-p="' + k + '">' + noms[k] + '</button>'; }).join('') + '</div>' +
-            '<p class="prod" style="margin:0 0 8px;">' + esc(p.titre) + '</p>' +
-            '<div class="kpis"><div class="kpi"><small>Chiffre d\'affaires</small><b>' + esc(fcfa(p.ca)) + '</b></div><div class="kpi"><small>Bénéfice</small><b>' + esc(fcfa(p.benefice)) + '</b></div>' +
-            '<div class="kpi"><small>PV</small><b>' + esc(pv(p.pv)) + '</b></div><div class="kpi"><small>Ventes</small><b>' + esc(p.ventes) + '</b></div></div>' +
-            '<section><h2>⭐ Classement des clients (' + p.clients.length + ')</h2>' + (p.clients.length
-                ? '<table><thead><tr><th>#</th><th>Client</th><th class="n">Achats</th><th class="n">Montant</th></tr></thead><tbody>' +
-                  p.clients.map(function (c, i) {
-                      return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(c.nom) + '</b><div class="prod">' + c.produits.map(function (x) { return esc(x[0]) + ' ×' + esc(x[1]); }).join(', ') + '</div></td>' +
-                          '<td class="n">' + esc(c.achats) + '</td><td class="n">' + esc(fcfa(c.ca)) + '<div class="prod">' + esc(pv(c.pv)) + ' PV</div></td></tr>';
-                  }).join('') + '</tbody></table>'
-                : '<p class="prod">Aucun client enregistré sur cette période (les clients de passage ne sont pas classés).</p>') + '</section>' +
-            '<section><h2>🏆 Produits les plus vendus</h2>' + (p.top.length ? '<div class="chips">' + p.top.map(function (x) { return '<span class="chip">' + esc(x[0]) + ' <b>×' + esc(x[1]) + '</b></span>'; }).join('') + '</div>' : '<p class="prod">Aucune vente.</p>') + '</section>' +
-            '<section><h2>⚠️ Produits qui vont bientôt manquer</h2>' + (d.manque.length ? '<div class="chips">' + d.manque.map(function (x) { return '<span class="chip' + (x[1] <= 0 ? ' rouge' : '') + '">' + esc(x[0]) + ' <b>' + esc(x[1]) + '</b></span>'; }).join('') + '</div>' : '<p class="prod">✅ Stock suffisant.</p>') + '</section>';
+            '<div class="tabs">' + Object.keys(noms).map(function (k) { return '<button type="button" aria-pressed="' + (k === periode) + '" class="' + (k === periode ? 'on' : '') + '" data-p="' + k + '">' + noms[k] + '</button>'; }).join('') + '</div>' +
+            '<section class="bloc"><p class="gris">Ventes · ' + esc(titre) + '</p><div class="ca">' + esc(Math.round(p.ca).toLocaleString('fr-FR')) + ' <small>FCFA</small></div>' + ecart(p) +
+            '<div class="trois"><div><p class="gris">Bénéfice</p><b>' + esc(fcfa(p.benefice)) + '</b></div><div><p class="gris">PV</p><b>' + esc(pv(p.pv)) + '</b></div><div><p class="gris">Achats</p><b>' + esc(p.ventes) + '</b></div></div></section>' +
+            (sup.length ? '<section class="bloc alerte"><h2>' + sup.length + (sup.length > 1 ? ' achats supprimés' : ' achat supprimé') + ' en 7 jours</h2>' + sup.map(function (v) { return ligne(v.nom, 'Supprimé : ' + quand(v.at), esc(fcfa(v.total))); }).join('') + '</section>' : '') +
+            (d.recentes ? '<section class="bloc"><h2>Dernières ventes</h2>' + (ventes.length ? ventes.slice(0, 5).join('') : '<p class="gris">Aucune vente pour le moment.</p>') + '</section>' +
+                (ventes.length > 5 ? pli('ventes', 'Ventes précédentes', ventes.slice(5).join('')) : '') : '') +
+            (d.jours ? '<section class="bloc"><h2>7 derniers jours</h2><div class="barres">' + d.jours.map(function (x, i) {
+                return '<div class="' + (i === 6 ? 'auj' : '') + '"><span>' + esc(court(x[1])) + '</span><i style="height:' + Math.round(x[1] / max * 78) + 'px"></i><span>' + esc(new Date(x[0]).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')) + '</span></div>'; }).join('') + '</div></section>' : '') +
+            '<section class="bloc"><h2>Stock</h2>' + (d.stock ? '<p class="gris">' + esc(d.stock.pieces.toLocaleString('fr-FR')) + ' produits en boutique, valeur ' + esc(fcfa(d.stock.valeur)) + '</p>' : '') +
+                '<p style="margin:6px 0 0"><b class="' + (vides ? 'rouge' : 'plus') + '">' + (d.manque.length ? (vides ? vides + (vides > 1 ? ' épuisés' : ' épuisé') : '') + (vides && d.manque.length > vides ? ', ' : '') + (d.manque.length > vides ? (d.manque.length - vides) + ' bientôt fini' + (d.manque.length - vides > 1 ? 's' : '') : '') : 'Rien ne manque') + '</b></p></section>' +
+            (d.manque.length ? pli('manque', 'Produits à recommander', d.manque.map(function (x) { return ligne(x[0], '', '<span class="' + (x[1] <= 0 ? 'rouge' : '') + '">' + (x[1] <= 0 ? 'Épuisé' : 'Reste ' + esc(x[1])) + '</span>'); }).join('')) : '') +
+            (p.top.length ? pli('top', 'Produits les plus vendus', p.top.slice(0, 10).map(function (x) { return ligne(x[0], '', esc(x[1])); }).join('')) : '') +
+            (p.clients.length ? pli('clients', 'Meilleurs clients', p.clients.slice(0, 10).map(function (c) { return ligne(c.nom, c.achats + (c.achats > 1 ? ' achats' : ' achat') + ', ' + pv(c.pv) + ' PV', esc(fcfa(c.ca))); }).join('')) : '') +
+            '<p class="gris" style="text-align:center;margin-top:18px">Lecture seule. Ne partagez ce lien avec personne.</p>';
     }
+    document.addEventListener('toggle', function (e) { if (e.target.dataset && e.target.dataset.pli) ouverts[e.target.dataset.pli] = e.target.open; }, true);
     document.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('[data-p]');
         if (b && donnees) { periode = b.dataset.p; afficher(); }

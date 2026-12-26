@@ -98,6 +98,13 @@
     .conv span { display: block; color: var(--muted); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .nl { background: #ef4444; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 0.72rem; margin-left: 6px; }
     @media (max-width: 900px) { .fgrid, .msgs { grid-template-columns: 1fr; } }
+    .gros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .gros .btn { padding: 18px 10px; font-size: 1.02rem; border-radius: 14px; }
+    @media (max-width: 800px) { .gros { grid-template-columns: 1fr 1fr; } }
+    .faire { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--border); padding: 12px 0; }
+    .faire:first-of-type { border-top: 0; }
+    .faire .txt { flex: 1; min-width: 240px; line-height: 1.5; }
+    .code9 { font-family: Consolas, monospace; font-size: 1.35rem; font-weight: 700; letter-spacing: 3px; color: #0b7a55; user-select: all; }
     .chk { flex-direction: row !important; align-items: center; gap: 8px !important; font-size: 0.9rem !important; color: var(--text) !important; }
     @media (max-width: 800px) { .app { grid-template-columns: 1fr; } .side { flex-direction: row; flex-wrap: wrap; } .form { grid-template-columns: 1fr; } }
 </style>
@@ -169,14 +176,14 @@
         <!-- Tableau de bord -->
         <section id="v-dash">
             <div class="row" style="justify-content:space-between;align-items:center;"><h1>📊 Tableau de bord</h1><button class="btn danger" type="button" id="dashReset" title="Tous les utilisateurs actuels passent dans l'historique ; on repart sur de nouvelles bases">🔄 Réinitialiser (repartir à zéro)</button></div>
-            <div class="card hidden" id="dashDemandes" style="border:2px solid #E3A008;background:#FFFBEB;"></div>
+            <div class="card" id="dashFaire" style="border:2px solid #0E9F6E;"></div>
             <div class="card hidden" id="dashMaj" style="border:2px solid #0E9F6E;"></div>
             <div class="stats" id="dashStats"></div>
-            <div class="card"><h3>⏳ À renouveler dans les 30 jours (ou terminées depuis peu)</h3><div id="dashRenew"></div></div>
+            <div class="card"><h3>⏳ À renouveler dans les 30 jours (ou terminées depuis peu)</h3><div id="dashRenew"></div><details style="margin-top:12px;"><summary class="muted" style="cursor:pointer;">💰 Encaissements mois par mois</summary><div id="dashMois"></div></details></div>
             <div class="card"><h3>🩺 Santé du système</h3><div id="dashSante"></div></div>
             <div class="card"><h3>🔔 À surveiller</h3><div id="dashAlerts"></div></div>
             <div class="card"><h3>🚨 Toutes les alertes <span class="muted">(les mêmes que sur Telegram, 45 derniers jours ; codes masqués)</span></h3><div id="dashJournal" style="max-height:340px;overflow:auto;"></div></div>
-            <div class="card"><h3>💻 Appareils <span class="muted">(une licence = un ordinateur ; un nouvel ordinateur attend votre code à 6 caractères)</span></h3><div id="dashPostes"></div></div>
+            <div class="card"><h3>💻 Appareils <span class="muted">(autant d'ordinateurs que le stockiste veut ; chaque nouveau attend votre code de 9 lettres et chiffres)</span></h3><div id="dashPostes"></div></div>
             <div class="card"><h3>🐞 Erreurs chez les stockistes <span class="muted">(30 derniers jours, envoyées automatiquement)</span></h3><div id="dashErr"></div></div>
         </section>
 
@@ -833,10 +840,19 @@ window.LRPromoForm = (function () {
         var arch = read(K.arch, []), aIds = {}; arch = Array.isArray(arch) ? arch : []; arch.forEach(function (l) { aIds[l.id] = true; });
         (Array.isArray(d.supprimees) ? d.supprimees : []).forEach(function (l) { if (l && l.id && !aIds[l.id]) { arch.push(l); aIds[l.id] = true; } });
         lic = lic.filter(function (l) { return !aIds[l.id]; });
+        // compte supprimé définitivement sur un appareil : nom, téléphone et fiche disparaissent aussi des autres
+        var eff = {}, tels = {}; arch.concat(d.supprimees || []).forEach(function (l) { if (l && l.efface) eff[l.id] = l; });
+        [].concat(licences(), d.licences || [], arch, d.supprimees || []).forEach(function (l) { if (l && eff[l.id] && l.t) tels[normTel(l.t)] = true; });
+        lic.forEach(function (l) { delete tels[normTel(l.t)]; }); // revenu avec une nouvelle licence : sa nouvelle fiche reste
+        arch = arch.map(function (l) { return eff[l.id] || l; });
+        // renouvellements encaissés sur l'autre appareil
+        (d.licences || []).forEach(function (x) { var m = x && x.paiements && lic.find(function (l) { return l.id === x.id; }); if (!m) return;
+            var vus = {}; m.paiements = (m.paiements || []).concat(x.paiements).filter(function (p) { return vus[p.at] ? false : (vus[p.at] = true); }).sort(function (a, b) { return a.at < b.at ? -1 : 1; }); });
         localStorage.setItem(K.arch, JSON.stringify(arch));
         var rep = reports(), keys = {}; rep.forEach(function (r) { keys[reportKey(r) + r.genereLe] = true; });
         (d.rapports || []).forEach(function (r) { if (r && !keys[reportKey(r) + r.genereLe]) rep.push(r); });
         var fi = fiches(); Object.keys(d.fiches || {}).forEach(function (t) { if (!fi[t] && d.fiches[t] && typeof d.fiches[t] === 'object') fi[t] = d.fiches[t]; });
+        Object.keys(tels).forEach(function (t) { delete fi[t]; });
         localStorage.setItem(K.lic, JSON.stringify(lic)); localStorage.setItem(K.rep, JSON.stringify(rep)); localStorage.setItem(K.fiche, JSON.stringify(fi));
         if (d.kit && !read(K.kit, '')) localStorage.setItem(K.kit, JSON.stringify(d.kit));
         var seq = read(K.seq, null);
@@ -1120,7 +1136,7 @@ window.LRPromoForm = (function () {
             }, function (er) { setMsg(er.message, true); });
             return;
         }
-        var c = commData && (commData.comptes || []).find(function (x) { return x.id === (b.dataset.susp || b.dataset.suppr || b.dataset.lsusp || b.dataset.lprol || b.dataset.robot || b.dataset.robotpv || b.dataset.resetcode); });
+        var c = commData && (commData.comptes || []).find(function (x) { return x.id === (b.dataset.susp || b.dataset.lsusp || b.dataset.lprol || b.dataset.robot || b.dataset.robotpv || b.dataset.resetcode); });
         var nom = c ? nomDe(c) : '';
         var p = null;
         if (b.dataset.pourtous) {
@@ -1165,9 +1181,6 @@ window.LRPromoForm = (function () {
             var lc = licences().find(function (x) { return x.id === b.dataset.ccompte; });
             if (!lc) return;
             p = adminCall('creer_compte', { cle: lc.key });
-        } else if (b.dataset.suppr) {
-            if (!confirm('Supprimer définitivement le compte en ligne de ' + nom + ' ?\n\nSon profil, ses conversations et ses messages seront effacés du serveur. Cela ne peut pas être annulé.\nSon logiciel continue de fonctionner ; avec une licence valide, un nouveau compte vide se recréera s\'il rouvre la Communauté.')) return;
-            p = adminCall('supprimer', { id: b.dataset.suppr });
         }
         if (!p) return;
         b.disabled = true;
@@ -1193,9 +1206,9 @@ window.LRPromoForm = (function () {
     }
     function etat(l) {
         if (!l.e) return { code: 'life', label: 'À vie', cls: 'b-life', days: null };
-        var end = new Date(l.e + 'T23:59:59');
+        var end = new Date(l.e.length > 10 ? l.e : l.e + 'T23:59:59'); // date et heure (n° 82) ou date seule
         var days = Math.ceil((end - new Date()) / 86400000);
-        if (days < 0) return { code: 'off', label: 'Terminée', cls: 'b-off', days: days };
+        if (end < new Date()) return { code: 'off', label: 'Terminée', cls: 'b-off', days: days };
         if (days <= 30) return { code: 'warn', label: 'Fin dans ' + days + ' j', cls: 'b-warn', days: days };
         return { code: 'ok', label: 'Active', cls: 'b-ok', days: days };
     }
@@ -1203,7 +1216,7 @@ window.LRPromoForm = (function () {
         var y = new Date().getFullYear();
         var s = read(K.seq, { annee: y, n: 0 });
         if (s.annee !== y) s = { annee: y, n: 0 };
-        var used = {}; licences().forEach(function (l) { used[l.id] = true; });
+        var used = {}; licences().concat(read(K.arch, [])).forEach(function (l) { used[l.id] = true; });
         var id;
         do { s.n++; id = 'LIC-' + y + '-' + String(s.n).padStart(4, '0'); } while (used[id]);
         write(K.seq, s);
@@ -1354,16 +1367,17 @@ window.LRPromoForm = (function () {
         var t = normTel(c.tel), fi = fiches()[t] || {}, l = latestLic(licences().filter(function (x) { return normTel(x.t) === t; }));
         return fi.nom || (l && l.n) || c.nom || c.boutique || telServeur(c.tel);
     }
+    // Fin réelle ('' = à vie) : celle du serveur (c'est elle que le logiciel suit), sinon le dernier renouvellement encaissé, sinon la clé
+    function finDe(u) {
+        var c = u.compte, l = u.lic;
+        if (c && c.licence_id && (!l || c.licence_id === l.id)) return c.licence_fin_at || c.licence_fin || '';
+        var p = (l.paiements || []).slice(-1)[0];
+        return p ? p.fin : l.e || '';
+    }
     function etatU(u) {
         var c = u.compte;
         if (c && c.licence_suspendue) return { code: 'susp', label: 'Licence suspendue', cls: 'b-off', days: null };
-        if (u.lic) {
-            var fin = u.lic.e || '';
-            // prolongation faite en ligne : la date du serveur compte si elle est plus tardive
-            if (c && c.licence_id === u.lic.id && fin && (c.licence_fin === null || String(c.licence_fin) > fin)) fin = c.licence_fin || '';
-            return etat({ e: fin });
-        }
-        if (c && c.licence_id) return etat({ e: c.licence_fin || '' });
+        if (u.lic || c && c.licence_id) return etat({ e: finDe(u) });
         return { code: 'none', label: 'Sans licence', cls: 'b-warn', days: null };
     }
     function users() {
@@ -1371,7 +1385,7 @@ window.LRPromoForm = (function () {
         var get = function (k) { return map[k] || (map[k] = { tel: k, lics: [], compte: null }); };
         licences().forEach(function (l) { get(normTel(l.t) || l.id).lics.push(l); });
         // Licences supprimées : gardées dans l'historique ; l'utilisateur disparaît de la liste tant qu'il n'a pas de nouvelle licence
-        var arch = read(K.arch, []); (Array.isArray(arch) ? arch : []).forEach(function (l) { var u = get(normTel(l.t) || l.id); (u.supprimees = u.supprimees || []).push(l); });
+        var arch = read(K.arch, []); (Array.isArray(arch) ? arch : []).forEach(function (l) { if (l.efface) return; var u = get(normTel(l.t) || l.id); (u.supprimees = u.supprimees || []).push(l); });
         ((commData && commData.comptes) || []).forEach(function (c) { if (!c.est_editeur) get(normTel(c.tel)).compte = c; });
         return Object.keys(map).map(function (k) {
             var u = map[k], l = latestLic(u.lics), c = u.compte || {}, f = fi[k] || {};
@@ -1414,7 +1428,8 @@ window.LRPromoForm = (function () {
                 '<br><span class="muted">' + esc(fmtTel(f.tel || '')) + (f.ville ? ' · ' + esc(f.ville) : '') + (f.sn ? ' · ' + esc(f.sn) : '') + ' · demandé le ' + new Date(d.updated_at).toLocaleString('fr-FR') + '</span></div>' +
                 '<button class="btn pri" type="button" data-dem="' + i + '">✅ Voir et activer</button></div>';
         }).join('') : '';
-        ['dashDemandes', 'uDemandes'].forEach(function (id) { $(id).innerHTML = html; $(id).classList.toggle('hidden', !demandes.length); });
+        $('uDemandes').innerHTML = html; $('uDemandes').classList.toggle('hidden', !demandes.length);
+        renderFaire();
         var b = document.querySelector('.side [data-view="users"]');
         if (b) b.textContent = '👥 Utilisateurs' + (demandes.length ? ' (' + demandes.length + ' 🆕)' : '');
     }
@@ -1432,7 +1447,7 @@ window.LRPromoForm = (function () {
             renderDemandes();
         }).catch(function () { /* hors ligne : plus tard */ });
     }
-    ['dashDemandes', 'uDemandes'].forEach(function (id) {
+    ['dashFaire', 'uDemandes'].forEach(function (id) {
         $(id).addEventListener('click', function (ev) {
             var b = ev.target.closest('[data-dem]'); if (!b) return;
             var d = demandes[Number(b.dataset.dem)]; if (!d) return;
@@ -1479,7 +1494,7 @@ window.LRPromoForm = (function () {
                 g0 = g;
                 return tete + '<tr class="urow" data-u="' + esc(u.tel) + '"><td><b>' + esc(u.nom || 'Sans nom') + '</b>' + (nl ? '<span class="nl">' + nl + ' message(s)</span>' : '') + '<div class="muted">' + esc(u.boutique) + '</div></td>' +
                     '<td>' + esc(fmtTel(u.tel)) + '</td><td>' + esc([u.ville, u.quartier].filter(Boolean).join(' — ')) + '</td>' +
-                    '<td><span class="badge ' + u.etat.cls + '">' + esc(u.etat.label) + '</span>' + (u.lic ? '<div class="muted">' + esc(u.lic.p) + (u.lic.e ? ' · fin ' + esc(dateFr(u.etat.code === 'life' ? '' : (u.compte && u.compte.licence_id === u.lic.id && u.compte.licence_fin > u.lic.e ? u.compte.licence_fin : u.lic.e))) : '') + '</div>' : '') +
+                    '<td><span class="badge ' + u.etat.cls + '">' + esc(u.etat.label) + '</span>' + (u.lic ? '<div class="muted">' + esc(u.lic.p) + (u.lic.e ? ' · fin ' + esc(dateFr(finDe(u)) || 'à vie') : '') + '</div>' : '') +
                     (c && c.suspendu ? '<div><span class="badge b-off">Suspendu (communauté)</span></div>' : '') + '</td>' +
                     '<td>' + lastSeen(c) + (c && c.version_app ? '<div class="muted">Version ' + esc(nomVersion(c.version_app)) + '</div>' : '') + (c && c.nouveau_poste_at && Date.now() - Date.parse(c.nouveau_poste_at) < 30 * 86400000 ? '<div><span class="badge b-warn">🖥️ nouvel ordinateur</span></div>' : '') + '</td>' +
                     '<td class="n"><button class="btn sm" type="button" data-u="' + esc(u.tel) + '">Ouvrir la fiche</button></td></tr>';
@@ -1487,9 +1502,9 @@ window.LRPromoForm = (function () {
     }
 
     // ---- Fiche d'un utilisateur
-    var ficheTel = null;
+    var ficheTel = null, volet = '', plusOuvert = false; // volet ouvert sous les 4 gros boutons : renouv, code, suppr
     function openFiche(tel) {
-        ficheTel = tel;
+        ficheTel = tel; volet = ''; plusOuvert = false;
         $('uListBox').classList.add('hidden'); $('uFiche').classList.remove('hidden');
         renderFiche(); window.scrollTo(0, 0);
     }
@@ -1510,8 +1525,9 @@ window.LRPromoForm = (function () {
             '<div class="card"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;"><div class="avatar">' + esc(ini) + '</div>' +
             '<div style="flex:1;min-width:220px;"><h1 style="margin:0;font-size:1.3rem;">' + esc(u.nom || 'Sans nom') + (u.boutique ? ' · ' + esc(u.boutique) : '') + '</h1>' +
             '<div class="muted">' + esc(fmtTel(u.tel)) + ' · ' + lastSeen(c) + '</div></div><span class="badge ' + u.etat.cls + '">' + esc(u.etat.label) + '</span>' +
-            (u.supprime ? '' : '<button class="btn danger" type="button" id="fSupprUser">🗑️ Supprimer cet utilisateur</button>') + '</div></div>' +
-            '<div class="fgrid">' +
+            '</div>' + resumeFiche(u) + '</div>' +
+            grosBoutons(u) + (volet === 'renouv' ? voletRenouv(u) : volet === 'code' ? voletCode(u) : volet === 'suppr' ? voletSuppr(u) : '') +
+            '<details class="card" id="fPlus"' + (plusOuvert ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;">⚙️ Plus d\'options <span class="muted">(modifier la fiche, licence, robots, rapport, suppression)</span></summary><div class="fgrid" style="margin-top:14px;">' +
             // Identité
             '<div class="card"><h3>🪪 Identité <span class="muted">(vous pouvez tout modifier)</span></h3><div class="form">' +
             champ('Nom attribué', 'nom', u.nom) + champ('Boutique', 'boutique', u.boutique) +
@@ -1530,9 +1546,9 @@ window.LRPromoForm = (function () {
             // Licence
             '<div class="card"><h3>🔑 Licence</h3>' + (l ?
                 '<table><tbody><tr><td class="muted">Numéro</td><td><b>' + esc(l.id) + '</b></td></tr><tr><td class="muted">Formule</td><td>' + esc(l.p) + '</td></tr>' +
-                '<tr><td class="muted">Période</td><td>' + esc(dateFr(l.d)) + ' → ' + (u.etat.code === 'life' ? 'à vie' : esc(dateFr(c && c.licence_id === l.id && c.licence_fin > l.e ? c.licence_fin : l.e))) + '</td></tr>' +
-                '<tr><td class="muted">Ordinateur</td><td>' + esc(l.m === '*' ? 'tout ordinateur' : l.m) + '</td></tr><tr><td class="muted">Prix payé</td><td>' + (l.prix ? money(l.prix) : '—') + '</td></tr></tbody></table>' +
-                '<div class="row" style="margin-top:10px;"><button class="btn sm gold" type="button" data-la="renew" data-id="' + esc(l.id) + '">🔁 Renouveler (activation à distance)</button>' +
+                '<tr><td class="muted">Période</td><td>' + esc(dateFr(l.d)) + ' → ' + (esc(dateFr(finDe(u))) || 'à vie') + '</td></tr>' +
+                '<tr><td class="muted">Ordinateur</td><td>' + esc(l.m === '*' ? 'tout ordinateur' : l.m) + '</td></tr><tr><td class="muted">Paiements</td><td>' + (paiementsDe(l).map(function (p) { return money(p.prix) + ' <span class="muted">le ' + esc(dateFr(p.at)) + (p.moyen ? ' · ' + esc(p.moyen) : '') + '</span>'; }).join('<br>') || '—') + '</td></tr></tbody></table>' +
+                '<div class="row" style="margin-top:10px;"><button class="btn sm gold" type="button" data-la="renew" data-id="' + esc(l.id) + '">🔁 Refaire une licence (formulaire complet)</button>' +
                 '<button class="btn sm" type="button" data-la="postes" data-id="' + esc(l.id) + '">🖥️ Ordinateurs et blocage</button></div><div id="fPostes" style="margin-top:8px;"></div>' +
                 '<details style="margin-top:8px;"><summary class="muted" style="cursor:pointer;">Pas d\'internet chez le stockiste ? Envoyer la clé à la main</summary><div class="row" style="margin-top:8px;"><button class="btn sm" type="button" data-la="copy" data-id="' + esc(l.id) + '">📋 Copier la clé</button><button class="btn sm wa" type="button" data-la="wa" data-id="' + esc(l.id) + '">📲 Envoyer par WhatsApp</button></div></details>' +
                 (lics.length > 1 ? '<details style="margin-top:10px;"><summary class="muted">Historique (' + lics.length + ' licences)</summary><table><tbody>' + lics.map(function (x) {
@@ -1547,25 +1563,229 @@ window.LRPromoForm = (function () {
             (c && c.code_oubli_at && !c.code_reset ? '<button class="btn pri" type="button" data-resetcode="' + esc(c.id) + '" data-val="1">🔐 Confirmer code oublié (0000)</button>' : '') +
             (c ? '<button class="btn' + (c.robot_actif ? ' pri' : '') + '" type="button" data-robot="' + esc(c.id) + '" data-val="' + (c.robot_actif ? '0' : '1') + '">' + (c.robot_actif ? '🤖 Robot checking : AUTORISÉ (retirer)' : '🤖 Autoriser le robot checking') + '</button>' : '') +
             (c ? '<button class="btn' + (c.robot_pv_actif ? ' pri' : '') + '" type="button" data-robotpv="' + esc(c.id) + '" data-val="' + (c.robot_pv_actif ? '0' : '1') + '">' + (c.robot_pv_actif ? '🧾 Robot Saisie PV : AUTORISÉ (retirer)' : '🧾 Autoriser le Robot Saisie PV') + '</button>' : '') +
-            '<button class="btn" type="button" id="fUnlock">🔓 Code de déblocage</button>' +
             (l ? '<button class="btn" type="button" id="fNewPc">🖥️ Nouvel ordinateur</button>' : '') +
             (c ? '<button class="btn" type="button" data-susp="' + esc(c.id) + '" data-val="' + (c.suspendu ? '0' : '1') + '">' + (c.suspendu ? '▶ Réactiver dans la communauté' : '⏸ Suspendre de la communauté') + '</button>' +
-                '<button class="btn danger" type="button" data-suppr="' + esc(c.id) + '">✕ Supprimer le compte en ligne</button>' : '') + '</div>' +
+                '' : '') + '<button class="btn danger" type="button" data-volet="suppr">🗑️ Supprimer définitivement ce compte</button></div>' +
             (c ? '' : l && l.key ? '<p class="muted" style="margin-top:8px;">Pas encore de compte en ligne. Créez-le maintenant pour prolonger, suspendre et lui écrire sans attendre (son logiciel s\'y connectera tout seul).</p>' +
                 '<div class="row"><button class="btn pri" type="button" data-ccompte="' + esc(l.id) + '">☁️ Créer son compte en ligne</button></div>'
                 : '<p class="muted" style="margin-top:8px;">Pas encore de compte en ligne : créez d\'abord sa licence (bouton « ➕ Créer une licence »).</p>') +
-            '<textarea id="fUnOut" class="hidden" rows="3" readonly style="width:100%;box-sizing:border-box;margin-top:10px;"></textarea>' +
             (c ? '<p class="muted" style="margin-top:10px;">Compte en ligne créé le ' + esc(dateFr(c.created_at)) + ' · dernière activité ' + esc(depuis(c.last_seen)) +
                 (sauv ? ' · ☁️ sauvegarde automatique du ' + esc(dateFr(sauv.updated_at)) : ' · pas de sauvegarde en ligne') +
-                (c.nouveau_poste_at ? ' · 🖥️ ordinateur changé le ' + esc(dateFr(c.nouveau_poste_at)) : '') + '</p>' : '') + '</div>' +
+                (c.nouveau_poste_at ? ' · 🖥️ ordinateur changé le ' + esc(dateFr(c.nouveau_poste_at)) : '') + '</p>' : '') + '</div></details>' +
             // Messages
             (c ? '<div class="card"><h3>💬 Messages avec ' + esc(u.nom || 'cet utilisateur') + '</h3><div class="thread" id="fThread"><p class="muted">Chargement…</p></div>' +
                 '<div class="row" style="margin-top:8px;"><textarea id="fMsgTxt" class="grow" rows="2" placeholder="Votre message (Entrée pour envoyer, Maj + Entrée pour aller à la ligne)"></textarea>' +
                 '<button class="btn pri" type="button" data-send="' + esc(c.id) + '" data-box="fThread" data-txt="fMsgTxt">Envoyer</button></div>' +
                 '<p class="muted">Il reçoit votre message dans la page « Communauté » de son logiciel.</p></div>' : '');
         $('uFiche').innerHTML = html;
+        $('fPlus').addEventListener('toggle', function () { plusOuvert = this.open; });
+        if (volet === 'renouv') majRenouv(); if (volet === 'suppr') majSuppr();
         if (c) loadThread(c.id, 'fThread', true);
     }
+
+    // ================= 26/12/2026 : fiche simple (4 gros boutons), renouvellement en un clic, suppression définitive, « À faire aujourd'hui »
+    var MOYENS = ['Wave', 'Orange Money', 'Espèces', 'Virement', 'Autre'], JOUR = 86400000;
+    function wa(tel, texte) { window.open('https://wa.me/221' + normTel(tel) + (texte ? '?text=' + encodeURIComponent(texte) : ''), '_blank'); }
+    function userDe(tel) { return users().find(function (x) { return x.tel === tel; }); }
+    function paiementsDe(l) { return (l.prix ? [{ at: l.createdAt, prix: l.prix, months: l.months }] : []).concat((l.paiements || []).filter(function (p) { return p.prix; })); }
+    function encaissements() { // licences actuelles + comptes supprimés définitivement (l'argent reçu reste compté, sans nom ni téléphone)
+        return licences().concat(read(K.arch, []).filter(function (l) { return l.efface && l.compte; })).reduce(function (t, l) { return t.concat(paiementsDe(l)); }, []);
+    }
+    function dernierPrix(u, months) { // dernier prix payé pour cette formule
+        return u.lics.reduce(function (t, l) { return t.concat(paiementsDe(l)); }, []).filter(function (p) { return p.months === months; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).map(function (p) { return p.prix; })[0] || 0;
+    }
+    function derniersMois(u) { var l = u.lic || {}, p = (l.paiements || []).slice(-1)[0]; return p ? p.months : l.months != null ? l.months : 12; }
+    // Nouvelle fin : à la suite de la fin actuelle si elle n'est pas passée, sinon à partir d'aujourd'hui ('' = à vie)
+    function finApres(finActuelle, months, now) {
+        if (!months) return '';
+        now = now || new Date();
+        var b = finActuelle ? new Date(finActuelle.length > 10 ? finActuelle : finActuelle + 'T23:59:00') : now;
+        if (!(b > now)) { b = new Date(now); b.setHours(23, 59, 0, 0); }
+        var f = new Date(b), j = b.getDate(); f.setDate(1); f.setMonth(f.getMonth() + months);
+        f.setDate(Math.min(j, new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate())); // 31 janvier + 1 mois = 28 février
+        return f.toISOString();
+    }
+
+    // ---- Appareils
+    function codeValable(p) { return !!p.code && !!p.demande_at && Date.now() - Date.parse(p.demande_at) < JOUR; }
+    function postesDe(u) {
+        var ids = u.lics.map(function (l) { return l.id; }); if (u.compte && u.compte.licence_id) ids.push(u.compte.licence_id);
+        return ((commData && commData.postes) || []).filter(function (p) { return ids.indexOf(p.licence_id) >= 0; });
+    }
+    function boutonsPoste(p) {
+        var d = 'data-lic="' + esc(p.licence_id) + '" data-m="' + esc(p.machine) + '"';
+        return p.etat === 'ok' ? '<button class="btn sm danger" type="button" data-pe="bloque" ' + d + '>Déconnecter</button>'
+            : '<button class="btn sm" type="button" data-pe="ok" ' + d + '>' + (p.etat === 'attente' ? 'Autoriser sans code' : 'Reconnecter') + '</button>' + (p.etat === 'attente' ? ' <button class="btn sm danger" type="button" data-pe="bloque" ' + d + '>Refuser</button>' : '');
+    }
+    function blocCode(p, tel) { // nouvel ordinateur en attente : le code en grand, prêt à envoyer
+        return (codeValable(p) ? '<span class="code9">' + esc(p.code) + '</span> <button class="btn sm" type="button" data-copie="' + esc(p.code) + '">📋 Copier</button>' +
+            (tel ? ' <button class="btn sm wa" type="button" data-wacode="' + esc(p.code) + '" data-pc="' + esc(p.nom_pc || '') + '" data-tel="' + esc(tel) + '">📲 L\'envoyer</button>' : '')
+            : '<span class="muted">Code périmé (24 h). Il doit refaire « Demander l\'accès ».</span>') + ' ' + boutonsPoste(p);
+    }
+
+    // ---- Haut de la fiche
+    function resumeFiche(u) {
+        if (u.supprime) return '<p class="muted" style="margin:12px 0 0;">Dans l\'historique : sa licence a été supprimée.</p>';
+        var c = u.compte, fin = u.lic || c && c.licence_id ? finDe(u) : null, li = function (a, b) { return '<span class="muted">' + a + '</span><div>' + b + '</div>'; };
+        var ps = postesDe(u).filter(function (p) { return p.etat !== 'attente'; });
+        return '<div style="display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin-top:14px;align-items:start;">' +
+            (fin === null ? '' : li('Licence', '<b>' + (fin ? (u.etat.code === 'off' ? 'terminée le ' : 'jusqu\'au ') + esc(dateFr(fin)) : 'à vie') + '</b>' + (u.lic && fin ? ' <span class="muted">' + esc(planLabel(derniersMois(u))) + '</span>' : ''))) +
+            (c && c.app_utilisateur ? li('Connexion', '<b>' + esc(c.app_utilisateur) + '</b> · code <b style="letter-spacing:2px;">' + esc(c.app_code || '—') + '</b>') : '') +
+            (ps.length ? li('Ordinateurs', ps.map(function (p) {
+                return '<div style="margin-bottom:4px;">' + (p.etat === 'ok' ? '🟢 ' : '🔴 ') + '<b>' + esc(p.nom_pc || p.machine) + '</b> <span class="muted">vu ' + esc(depuis(p.derniere)) + '</span> ' + boutonsPoste(p) + '</div>'; }).join('')) : '') + '</div>';
+    }
+    function grosBoutons(u) {
+        if (u.supprime || !u.lic && !u.compte) return '<div class="gros"><button class="btn pri" type="button" id="fLicNew">➕ Créer une licence</button><button class="btn wa" type="button" data-wa="' + esc(u.tel) + '">📲 WhatsApp</button></div>';
+        var c = u.compte, attente = postesDe(u).some(function (p) { return p.etat === 'attente'; }) || c && c.code_oubli_at && !c.code_reset;
+        return '<div class="gros"><button class="btn gold" type="button" data-volet="renouv">🔁 Renouveler</button>' +
+            '<button class="btn pri" type="button" data-volet="code">🔑 Donner un code' + (attente ? ' <span class="nl">1</span>' : '') + '</button>' +
+            '<button class="btn wa" type="button" data-wa="' + esc(u.tel) + '">📲 WhatsApp</button>' +
+            (c ? '<button class="btn danger" type="button" data-lsusp="' + esc(c.id) + '" data-val="' + (c.licence_suspendue ? '0' : '1') + '">' + (c.licence_suspendue ? '🔓 Débloquer' : '🔒 Bloquer') + '</button>'
+                : '<button class="btn danger" type="button" data-la="bloquer" data-id="' + esc(u.lic.id) + '">🔒 Bloquer</button>') + '</div>';
+    }
+
+    // ---- Renouveler : paiement + prolongation + reçu
+    function voletRenouv(u) {
+        if (!u.lic) return '<div class="card"><p>Aucune licence enregistrée dans cet outil pour ce stockiste.</p><button class="btn pri" type="button" id="fLicNew">➕ Créer une licence</button></div>';
+        if (!finDe(u)) return '<div class="card"><p>Sa licence est <b>à vie</b> : rien à renouveler.</p></div>';
+        if (!commData) return '<div class="card"><p>Pas de connexion au serveur : vérifiez internet, puis rouvrez cette fiche.</p></div>';
+        if (!u.compte) return '<div class="card"><p>Son logiciel ne s\'est pas encore connecté à internet : utilisez le formulaire complet.</p><button class="btn gold" type="button" data-la="renew" data-id="' + esc(u.lic.id) + '">🔁 Ouvrir le formulaire</button></div>';
+        var m0 = derniersMois(u) || 12;
+        return '<div class="card" style="border:2px solid var(--gold);"><h3>🔁 Renouveler la licence de ' + esc(u.nom) + '</h3><div class="form">' +
+            '<label>Durée<select id="rMois">' + [1, 3, 6, 12, 24, 0].map(function (m) { return '<option value="' + m + '"' + (m === m0 ? ' selected' : '') + '>' + planLabel(m) + '</option>'; }).join('') + '</select></label>' +
+            '<label>Montant reçu (FCFA)<input id="rPrix" type="number" min="0" step="500"></label>' +
+            '<label>Payé par<select id="rMoyen">' + MOYENS.map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select></label>' +
+            '<label>Nouvelle fin<input id="rFin" disabled></label></div>' +
+            '<button class="btn gold" type="button" id="rGo" style="margin-top:14px;width:100%;padding:16px;font-size:1.05rem;"></button>' +
+            '<p class="muted">Son logiciel se prolonge tout seul, sur tous ses ordinateurs, dès qu\'il est connecté à internet.</p></div>';
+    }
+    function majRenouv(e) {
+        var u = userDe(ficheTel); if (!$('rMois') || !u) return;
+        var m = Number($('rMois').value), fin = finApres(finDe(u), m);
+        if (!e || e.target.id === 'rMois') $('rPrix').value = dernierPrix(u, m) || '';
+        $('rFin').value = fin ? new Date(fin).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }) : 'À vie';
+        $('rGo').textContent = '✅ ' + (Number($('rPrix').value) > 0 ? money($('rPrix').value) + ' reçus' : 'Sans paiement') + ' : prolonger ' + (fin ? 'jusqu\'au ' + dateFr(fin) : 'à vie');
+    }
+    function recuTexte(u, p, n) {
+        return '🧾 *REÇU STOCK PRO* n° ' + n + '\n\nBoutique : ' + (u.boutique || '—') + '\nTitulaire : ' + u.nom + '\nFormule : ' + planLabel(p.months) + '\nMontant reçu : ' + money(p.prix) + ' (' + p.moyen + ')\nDate : ' + dateFr(p.at) +
+            '\n\n✅ Votre licence est valable ' + (p.fin ? 'jusqu\'au ' + dateFr(p.fin) : 'à vie') + '.\nMerci pour votre confiance !';
+    }
+    function renouveler() {
+        var u = userDe(ficheTel), b = $('rGo'), m = Number($('rMois').value), prix = Math.max(0, Math.round(Number($('rPrix').value) || 0)), moyen = $('rMoyen').value;
+        if (!u || !u.lic || !u.compte) return;
+        var fin = finApres(finDe(u), m), id = u.lic.id;
+        b.disabled = true; b.textContent = 'Envoi…';
+        adminCall('licence', { id: u.compte.id, action: 'prolonger', fin: fin || null }).then(function () {
+            var list = licences(), l = list.find(function (x) { return x.id === id; }), p = { at: new Date().toISOString(), months: m, prix: prix, moyen: moyen, fin: fin };
+            (l.paiements = l.paiements || []).push(p); write(K.lic, list);
+            var recu = recuTexte(u, p, id.replace('LIC-', '') + '-' + l.paiements.length);
+            volet = '';
+            return loadComm().then(function () {
+                renderFiche();
+                var d = document.createElement('div'); d.className = 'card'; d.style.border = '2px solid #0E9F6E';
+                d.innerHTML = '<h3>✅ Licence prolongée ' + (fin ? 'jusqu\'au ' + esc(dateFr(fin)) : 'à vie') + '</h3>' + (prix ? '<div style="white-space:pre-line;background:#f8fafc;border-radius:10px;padding:14px;">' + esc(recu.replace(/\*/g, '')) + '</div>' +
+                    '<div class="row" style="margin-top:12px;"><button class="btn wa" type="button" data-wa="' + esc(u.tel) + '" data-texte="' + esc(recu) + '">📲 Envoyer le reçu</button><button class="btn" type="button" data-copie="' + esc(recu) + '">📋 Copier le reçu</button></div>' : '') +
+                    (u.compte.licence_suspendue ? '<p class="err">Sa licence est encore bloquée : cliquez « Débloquer ».</p>' : '');
+                document.querySelector('#uFiche .gros').after(d);
+            });
+        }).catch(function (err) { b.disabled = false; majRenouv({ target: {} }); setMsg(err.message, true); });
+    }
+    // Rappels : 30 jours, 7 jours, la veille, puis quand c'est terminé. Une fois chacun.
+    function etapeRappel(u) { var d = u.etat.days; return u.etat.code === 'off' ? (d >= -30 ? 'fini' : '') : u.etat.code !== 'warn' ? '' : d <= 1 ? '1' : d <= 7 ? '7' : '30'; }
+    function cleRappel(u) { return finDe(u).slice(0, 10) + '|' + etapeRappel(u); }
+    function rappelFait(u) { return !!(u.fiche.rappels || {})[cleRappel(u)]; }
+    function rappelTexte(u) {
+        var d = u.etat.days, fin = dateFr(finDe(u)), m = derniersMois(u), prix = dernierPrix(u, m);
+        return 'Bonjour ' + u.nom + ',\n\n' + (u.etat.code === 'off' ? 'Votre licence Stock Pro est terminée depuis le ' + fin + '. Vos données sont gardées, mais les ventes sont bloquées.'
+            : 'Votre licence Stock Pro se termine le ' + fin + ' (dans ' + d + ' jour' + (d > 1 ? 's' : '') + ').') +
+            '\n\nPour ' + (u.etat.code === 'off' ? 'reprendre' : 'continuer sans coupure') + ', pensez à la renouveler' + (prix && m ? ' : ' + planLabel(m) + ', ' + money(prix) : '') + '.\nDès votre paiement, elle se prolonge toute seule dans votre logiciel.\n\nMerci pour votre confiance !';
+    }
+
+    // ---- Donner un code
+    function voletCode(u) {
+        var c = u.compte, att = postesDe(u).filter(function (p) { return p.etat === 'attente'; }), h = '';
+        att.forEach(function (p) { h += '<div class="faire"><div class="txt">💻 <b>Nouvel ordinateur : ' + esc(p.nom_pc || p.machine) + '</b><br>' + blocCode(p, u.tel) + '</div></div>'; });
+        if (c && c.code_oubli_at) h += '<div class="faire"><div class="txt">🔐 <b>Code oublié</b> (tél. donné : ' + esc(c.code_oubli_tel || '?') + ')<br><span class="muted">' + (c.code_reset ? '✅ Confirmé : il entre une fois avec 0000.' : 'Vérifiez que c\'est bien lui, puis confirmez : il entrera une fois avec 0000.') + '</span></div>' +
+            (c.code_reset ? '' : '<button class="btn pri" type="button" data-resetcode="' + esc(c.id) + '" data-val="1">✅ Confirmer (0000)</button>') + '</div>';
+        return '<div class="card" style="border:2px solid var(--teal);"><h3>🔑 Donner un code</h3>' + (h || '<p>Aucun code demandé pour le moment.</p><p class="muted">Pour un nouvel ordinateur : il ouvre Stock Pro dessus, page Licence, « J\'utilise déjà Stock Pro sur un autre ordinateur », et tape son SN et son code. Le code de 9 lettres et chiffres arrive ici et sur votre Telegram.</p>') +
+            '<details style="margin-top:12px;"><summary class="muted" style="cursor:pointer;">Il a oublié son code et n\'a pas internet ?</summary><div class="row" style="margin-top:8px;"><button class="btn" type="button" id="fUnlock">🔓 Fabriquer un code de déblocage</button></div>' +
+            '<textarea id="fUnOut" class="hidden" rows="3" readonly style="width:100%;box-sizing:border-box;margin-top:10px;"></textarea></details></div>';
+    }
+
+    // ---- Supprimer définitivement
+    function snDe(u) { return String(u.compte && u.compte.app_utilisateur || u.codes[0] || u.tel || (u.lic && u.lic.id) || '').toUpperCase(); }
+    function voletSuppr(u) {
+        return '<div class="card" style="border:2px solid #b91c1c;"><h3 style="color:#b91c1c;">🗑️ Supprimer définitivement ' + esc(u.nom || fmtTel(u.tel)) + '</h3>' +
+            '<p>Tout disparaît : compte, licences, ordinateurs, messages, sauvegarde en ligne, fiche. Il n\'est plus compté dans vos utilisateurs. <b>Cela ne peut pas être annulé.</b><br>' +
+            'Les paiements déjà reçus restent dans vos totaux, sans son nom. S\'il revient : nouvelle demande, nouvelle licence, boutique vide.</p>' +
+            '<div class="row"><button class="btn" type="button" id="sCopie">📥 D\'abord, garder une copie</button></div>' +
+            '<div class="row" style="margin-top:12px;"><label class="grow">Pour confirmer, retapez : <b style="color:var(--text);">' + esc(snDe(u)) + '</b><input id="sSn" autocomplete="off" style="text-transform:uppercase;"></label>' +
+            '<button class="btn danger" type="button" id="sGo" disabled>🗑️ Supprimer définitivement</button></div></div>';
+    }
+    function majSuppr() { var u = userDe(ficheTel); if ($('sSn') && u) $('sGo').disabled = !snDe(u) || normMachine($('sSn').value) !== normMachine(snDe(u)); }
+    function copieCompte(u) {
+        var rap = u.compte ? adminCall('rapport_lire', { id: u.compte.id }).then(function (j) { return j.rapport; }, function () { return null; }) : Promise.resolve(null);
+        return rap.then(function (r) {
+            var c = Object.assign({}, u.compte); ['app_code', 'app_code_c', 'app_vendeur'].forEach(function (k) { delete c[k]; }); // pas de code secret dans un fichier en clair
+            download('compte-' + String(u.nom || u.tel).replace(/[^A-Za-z0-9]+/g, '-') + '-' + ymd(new Date()) + '.json', JSON.stringify({ format: 'stockpro-compte-supprime', date: new Date().toISOString(), nom: u.nom, boutique: u.boutique, telephone: u.tel, ville: u.ville, sn: u.codes, fiche: u.fiche, licences: u.lics.concat(u.supprimees || []), compte: c, rapport: r }, null, 1));
+        });
+    }
+    function supprimerDefinitif(u) {
+        var toutes = u.lics.concat(u.supprimees || []);
+        return adminCall('supprimer_definitif', { id: u.compte ? u.compte.id : '', licences: toutes.map(function (l) { return l.id; }), machines: toutes.map(function (l) { return l.m; }).filter(function (m) { return m && m !== '*'; }) }).then(function () {
+            var ids = toutes.map(function (l) { return l.id; }), now = new Date().toISOString(), garde = function (l) { return ids.indexOf(l.id) < 0; };
+            // il ne reste que l'argent reçu : ni nom, ni téléphone, ni ordinateur
+            var restes = toutes.map(function (l) { return { id: l.id, efface: true, compte: u.lics.indexOf(l) >= 0, createdAt: l.createdAt, months: l.months, prix: l.prix || 0, paiements: l.paiements, supprimee_le: now }; });
+            var fi = fiches(); delete fi[u.tel];
+            write(K.arch, read(K.arch, []).filter(garde).concat(restes)); write(K.lic, licences().filter(garde)); write(K.fiche, fi);
+            commData = null; return loadComm();
+        }, function (e) { throw /inconnue/.test(e.message) ? new Error('Pas encore possible : mettez d\'abord à jour la fonction « inscription » du serveur (fichier inscription.ts).') : e; });
+    }
+
+    // ---- À faire aujourd'hui : une seule liste, avec le bouton qui règle chaque ligne
+    function renderFaire() {
+        var L = [], us = users().filter(actuel), put = function (ico, txt, btn) { L.push('<div class="faire"><span style="font-size:1.5rem;">' + ico + '</span><div class="txt">' + txt + '</div><div>' + (btn || '') + '</div></div>'); };
+        var lien = function (tel, nom) { return '<a href="#" data-ufiche="' + esc(tel) + '"><b>' + esc(nom) + '</b></a>'; };
+        demandes.forEach(function (d, i) { var f = d.infos || {}; put('🆕', '<b>' + esc(f.nom || '?') + '</b> (' + esc(f.boutique || '') + ', ' + esc(fmtTel(f.tel || '')) + ') demande une licence', '<button class="btn sm pri" type="button" data-dem="' + i + '">✅ Activer</button>'); });
+        var comptes = ((commData && commData.comptes) || []).filter(function (c) { return !c.est_editeur; });
+        ((commData && commData.postes) || []).filter(function (p) { return p.etat === 'attente'; }).forEach(function (p) {
+            var c = comptes.find(function (x) { return x.licence_id === p.licence_id; }), u = c ? null : us.find(function (x) { return x.lics.some(function (l) { return l.id === p.licence_id; }); }), tel = c ? normTel(c.tel) : u ? u.tel : '';
+            put('💻', (tel ? lien(tel, c ? nomDe(c) : u.nom) : esc(p.licence_id)) + ' ouvre Stock Pro sur un nouvel ordinateur <b>' + esc(p.nom_pc || p.machine) + '</b><br>' + blocCode(p, tel));
+        });
+        comptes.filter(function (c) { return c.code_oubli_at && !c.code_reset; }).forEach(function (c) {
+            put('🔐', lien(normTel(c.tel), nomDe(c)) + ' a oublié son code (tél. donné : ' + esc(c.code_oubli_tel || '?') + ')', '<button class="btn sm pri" type="button" data-resetcode="' + esc(c.id) + '" data-val="1">✅ Confirmer (0000)</button>');
+        });
+        us.filter(function (u) { return etapeRappel(u) && !rappelFait(u); }).sort(function (a, b) { return a.etat.days - b.etat.days; }).forEach(function (u) {
+            put('⏳', lien(u.tel, u.nom) + ' : licence ' + (u.etat.code === 'off' ? 'terminée depuis le ' : 'qui se termine le ') + esc(dateFr(finDe(u))) + (u.etat.code === 'off' ? '' : ' (dans ' + u.etat.days + ' j)'),
+                '<button class="btn sm wa" type="button" data-rappel="' + esc(u.tel) + '">📲 Rappel</button> <button class="btn sm gold" type="button" data-renouv="' + esc(u.tel) + '">🔁 Renouveler</button>');
+        });
+        var nl = convData ? convData.conversations.reduce(function (t, v) { return t + v.non_lus; }, 0) : 0, sig = ((commData && commData.signalements) || []).filter(function (s) { return !s.traite; }).length;
+        if (nl) put('💬', '<b>' + nl + ' message(s)</b> non lu(s)', '<button class="btn sm" type="button" data-goto="msgs">Lire</button>');
+        if (sig) put('⚠️', '<b>' + sig + ' signalement(s)</b> à traiter', '<button class="btn sm" type="button" data-goto="msgs">Voir</button>');
+        $('dashFaire').innerHTML = '<h3>📌 À faire aujourd\'hui' + (L.length ? ' (' + L.length + ')' : '') + '</h3>' + (L.join('') || (commData ? '<p>✅ Rien à faire. Tout est à jour.</p>' : '<p class="muted">Connexion au serveur…</p>'));
+    }
+    $('appScreen').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        var d = b.dataset, u;
+        if (d.volet) { volet = volet === d.volet ? '' : d.volet; renderFiche(); var v = document.querySelector('#uFiche .gros + .card'); if (volet && v) v.scrollIntoView({ block: 'center' }); }
+        else if (d.renouv) { show('users'); openFiche(d.renouv); volet = 'renouv'; renderFiche(); }
+        else if (d.copie) copy(d.copie, b);
+        else if (d.wa) wa(d.wa, d.texte);
+        else if (d.wacode) wa(d.tel, 'Bonjour,\n\nVoici votre code Stock Pro pour le nouvel ordinateur' + (d.pc ? ' ' + d.pc : '') + ' :\n\n*' + d.wacode + '*\n\nIl marche une seule fois, pendant 24 heures, sur cet ordinateur seulement. Ne le donnez à personne.');
+        else if (d.rappel) {
+            u = userDe(d.rappel); if (!u) return;
+            wa(u.tel, rappelTexte(u));
+            var fi = fiches(), f = fi[u.tel] = fi[u.tel] || {}; f.rappels = {}; f.rappels[cleRappel(u)] = new Date().toISOString(); // seul le dernier compte
+            write(K.fiche, fi); renderDash();
+        }
+        else if (b.id === 'rGo') renouveler();
+        else if (b.id === 'sCopie') copieCompte(userDe(ficheTel)).then(function () { setMsg('✅ Copie enregistrée dans vos téléchargements.'); });
+        else if (b.id === 'sGo') {
+            u = userDe(ficheTel); b.disabled = true; b.textContent = 'Suppression…';
+            supprimerDefinitif(u).then(function () { setMsg('🗑️ ' + (u.nom || 'Compte') + ' supprimé définitivement.'); closeFiche(); }, function (err) { b.textContent = '🗑️ Supprimer définitivement'; majSuppr(); setMsg(err.message, true); });
+        }
+    });
+    $('uFiche').addEventListener('input', function (e) { if (/^r(Mois|Prix)$/.test(e.target.id)) majRenouv(e); if (e.target.id === 'sSn') majSuppr(); });
 
     // ---- Messages directs (conversations de votre compte éditeur)
     var convData = null, threadFor = null, threadBox = null, threadSig = '';
@@ -1673,18 +1893,8 @@ window.LRPromoForm = (function () {
             }
             return;
         }
-        if (t.id === 'fSupprUser') {
-            var su = users().find(function (x) { return x.tel === ficheTel; }); if (!su) return;
-            if (!confirm('SUPPRIMER ' + (su.nom || fmtTel(su.tel)) + ' ?\n\n- Toutes ses licences sont coupées partout (son logiciel passe en lecture seule, ses données restent).\n- Il disparaît de votre liste, mais reste dans Utilisateurs > « Historique ».\n- Pour revenir, il devra refaire une demande d\'activation et vous lui créerez une NOUVELLE licence.\n\nCela ne peut pas être annulé.')) return;
-            t.disabled = true;
-            supprimerUser(su).then(function () {
-                setMsg('🗑️ ' + (su.nom || 'Utilisateur') + ' supprimé (gardé dans « Historique »).');
-                closeFiche(); renderUsers();
-            }, function (err) { t.disabled = false; setMsg(err.message, true); });
-            return;
-        }
         if (t.id === 'fSave') {
-            var fi = fiches(), o = {};
+            var fi = fiches(), o = Object.assign({}, fi[ficheTel]);
             Array.prototype.forEach.call(document.querySelectorAll('#uFiche [data-fi]'), function (el) { o[el.dataset.fi] = el.value.trim().replace(/[ \t]+/g, ' '); });
             o.codes = o.codes ? o.codes.toUpperCase().split(/[,;\s]+/).filter(Boolean) : [];
             o.maj = new Date().toISOString();
@@ -1751,12 +1961,16 @@ window.LRPromoForm = (function () {
 
     // ------------------------------------------------------------------ tableau de bord
     function renderDash() {
-        var list = licences(), tous = users(), us = tous.filter(actuel);
+        var tous = users(), us = tous.filter(actuel);
         var c = { ok: 0, warn: 0, off: 0, life: 0, susp: 0, none: 0 };
         tous.forEach(function (u) { if (!u.supprime) c[u.etat.code] = (c[u.etat.code] || 0) + 1; });
         var y = String(new Date().getFullYear());
-        var caY = list.filter(function (l) { return String(l.createdAt).slice(0, 4) === y; }).reduce(function (t, l) { return t + (l.prix || 0); }, 0);
-        var caT = list.reduce(function (t, l) { return t + (l.prix || 0); }, 0);
+        var enc = encaissements(), mois = {}, ceMois = ymd(new Date()).slice(0, 7);
+        enc.forEach(function (p) { var k = ymd(new Date(p.at)).slice(0, 7); mois[k] = (mois[k] || 0) + p.prix; });
+        var caY = Object.keys(mois).reduce(function (t, k) { return t + (k.slice(0, 4) === y ? mois[k] : 0); }, 0);
+        var caT = enc.reduce(function (t, p) { return t + p.prix; }, 0);
+        $('dashMois').innerHTML = enc.length ? '<table><tbody>' + Object.keys(mois).sort().reverse().map(function (k) {
+            return '<tr><td>' + esc(new Date(k + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })) + '</td><td class="n"><b>' + money(mois[k]) + '</b></td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">Aucun paiement enregistré.</p>';
         var comptes = ((commData && commData.comptes) || []).filter(function (x) { return !x.est_editeur; });
         var actifs = comptes.filter(function (x) { return Date.now() - Date.parse(x.last_seen) < 86400000; }).length;
         var nl = convData ? convData.conversations.reduce(function (t, v) { return t + v.non_lus; }, 0) : 0;
@@ -1770,6 +1984,7 @@ window.LRPromoForm = (function () {
             '<div class="stat"><span>Actifs aujourd\'hui</span><b>' + (commData ? actifs : '—') + '</b></div>' +
             '<div class="stat"><span>Messages non lus</span><b>' + nl + '</b></div>' +
             (derniere ? '<div class="stat"><span>À jour (version ' + esc(nomVersion(derniere)) + ')</span><b>' + aJour + ' / ' + comptes.length + '</b></div>' : '') +
+            '<div class="stat"><span>Encaissé ce mois</span><b>' + money(mois[ceMois] || 0) + '</b></div>' +
             '<div class="stat"><span>Encaissé en ' + y + '</span><b>' + money(caY) + '</b></div>' +
             '<div class="stat"><span>Encaissé au total</span><b>' + money(caT) + '</b></div>';
         var renew = us.filter(function (u) { return u.lic && (u.etat.code === 'warn' || (u.etat.code === 'off' && u.etat.days >= -30)); })
@@ -1777,9 +1992,10 @@ window.LRPromoForm = (function () {
         $('dashRenew').innerHTML = renew.length ? '<table><thead><tr><th>Utilisateur</th><th>Téléphone</th><th>État</th><th></th></tr></thead><tbody>' +
             renew.map(function (u) {
                 return '<tr><td><b>' + esc(u.nom) + '</b><div class="muted">' + esc(u.boutique) + '</div></td><td>' + esc(fmtTel(u.tel)) + '</td><td><span class="badge ' + u.etat.cls + '">' + esc(u.etat.label) + '</span></td>' +
-                    '<td class="n"><button class="btn sm" data-u="' + esc(u.tel) + '" type="button">Fiche</button> <button class="btn sm gold" data-renew="' + esc(u.lic.id) + '" type="button">🔁 Renouveler</button></td></tr>';
+                    '<td class="n"><button class="btn sm" data-u="' + esc(u.tel) + '" type="button">Fiche</button> <button class="btn sm wa" data-rappel="' + esc(u.tel) + '" type="button">📲 Rappel</button> <button class="btn sm gold" data-renouv="' + esc(u.tel) + '" type="button">🔁 Renouveler</button></td></tr>';
             }).join('') + '</tbody></table>' : '<p class="muted">Rien à renouveler pour le moment.</p>';
         renderSante(comptes, derniere, aJour);
+        renderFaire();
         if (!commData) { $('dashAlerts').innerHTML = '<p class="muted">Connexion au serveur… (internet nécessaire pour les comptes en ligne et les messages).</p>'; return; }
         var errs = commData.erreurs || [], byId = {};
         comptes.forEach(function (x) { byId[x.id] = x; });
@@ -1790,9 +2006,6 @@ window.LRPromoForm = (function () {
                     '<td>' + esc(x.page) + (x.version ? ' <span class="muted">v' + esc(x.version) + '</span>' : '') + '</td><td>' + esc(x.msg) + (x.src ? ' <span class="muted">(' + esc(x.src) + ')</span>' : '') + '</td><td class="n">' + esc(x.n || 1) + '</td></tr>';
             }).join('') + '</tbody></table>' : '<p class="muted">Aucune erreur signalée. 👍</p>';
         var alerts = [];
-        if (nl) alerts.push('<li>💬 <b>' + nl + ' message(s) non lu(s)</b> — <a href="#" data-goto="msgs">ouvrir les messages</a></li>');
-        var sig = (commData.signalements || []).filter(function (s) { return !s.traite; }).length;
-        if (sig) alerts.push('<li>⚠️ <b>' + sig + ' signalement(s)</b> à traiter — <a href="#" data-goto="msgs">voir</a></li>');
         comptes.filter(function (x) { return x.nouveau_poste_at && Date.now() - Date.parse(x.nouveau_poste_at) < 30 * 86400000; }).forEach(function (x) {
             alerts.push('<li>🖥️ <a href="#" data-ufiche="' + esc(normTel(x.tel)) + '">' + esc(nomDe(x)) + '</a> a ouvert son compte sur un autre ordinateur le ' + esc(dateFr(x.nouveau_poste_at)) + '</li>');
         });
@@ -1804,19 +2017,16 @@ window.LRPromoForm = (function () {
         comptes.forEach(function (c) { if (c.licence_id) parLic[c.licence_id] = c; });
         postes.forEach(function (p) { if (p.etat === 'ok') nOk[p.licence_id] = (nOk[p.licence_id] || 0) + 1; });
         var quiP = function (p) { var c = parLic[p.licence_id]; return c ? '<a href="#" data-ufiche="' + esc(normTel(c.tel)) + '">' + esc(nomDe(c)) + '</a>' : esc(p.licence_id); };
-        postes.filter(function (p) { return p.etat === 'attente'; }).forEach(function (p) {
-            alerts.unshift('<li>💻 <b>Nouvel ordinateur en attente</b> : ' + quiP(p) + ' (' + esc(p.nom_pc || p.machine) + ') — code à lui donner : <b style="font-size:1.1rem;letter-spacing:2px;">' + esc(p.code || '—') + '</b></li>');
-        });
         var ordre = { attente: 0, bloque: 1, ok: 2 };
         var lp = postes.slice().sort(function (a, b) { return (ordre[a.etat] - ordre[b.etat]) || String(a.licence_id).localeCompare(String(b.licence_id)); });
         $('dashPostes').innerHTML = '<div style="margin-bottom:10px;">🤖🧾 <b>TOUS LES ROBOTS</b> : <button class="btn sm pri" type="button" data-rall="1">Tout activer pour tous</button> <button class="btn sm" type="button" data-rall="0">Tout désactiver pour tous</button></div>' +
             '<div style="margin-bottom:10px;">🤖 <b>Robot checking</b> : <button class="btn sm pri" type="button" data-rtous="1">Autoriser pour tous</button> <button class="btn sm" type="button" data-rtous="0">Retirer pour tous</button> <span class="muted">(ou un par un dans la fiche de chaque stockiste)</span></div>' +
             '<div style="margin-bottom:10px;">🧾 <b>Robot Saisie PV</b> : <button class="btn sm pri" type="button" data-rpvtous="1">Autoriser pour tous</button> <button class="btn sm" type="button" data-rpvtous="0">Retirer pour tous</button> <span class="muted">(ou un par un dans la fiche de chaque stockiste)</span></div>' +
             (lp.length ? '<table><thead><tr><th>Stockiste</th><th>Ordinateur</th><th>État</th><th>Vu le</th><th></th></tr></thead><tbody>' + lp.map(function (p) {
-                var etat = p.etat === 'attente' ? '<span class="badge b-warn">En attente — code <b>' + esc(p.code || '—') + '</b></span>' : p.etat === 'bloque' ? '<span class="badge b-off">Bloqué</span>' : '<span class="badge b-ok">Autorisé</span>';
+                var etat = p.etat === 'attente' ? '<span class="badge b-warn">En attente' + (codeValable(p) ? ' — code <b>' + esc(p.code) + '</b>' : ' (code périmé)') + '</span>' : p.etat === 'bloque' ? '<span class="badge b-off">Bloqué</span>' : '<span class="badge b-ok">Autorisé</span>';
                 var d = 'data-lic="' + esc(p.licence_id) + '" data-m="' + esc(p.machine) + '"';
                 var btns = p.etat === 'attente' ? '<button class="btn sm pri" type="button" data-pe="ok" ' + d + '>Autoriser</button> <button class="btn sm danger" type="button" data-pe="bloque" ' + d + '>Bloquer</button>'
-                    : p.etat === 'bloque' ? '<button class="btn sm" type="button" data-pe="ok" ' + d + '>Débloquer</button>' : '<button class="btn sm danger" type="button" data-pe="bloque" ' + d + '>Bloquer</button>';
+                    : p.etat === 'bloque' ? '<button class="btn sm" type="button" data-pe="ok" ' + d + '>Débloquer</button>' : '<button class="btn sm danger" type="button" data-pe="bloque" ' + d + '>Déconnecter</button>';
                 return '<tr><td>' + quiP(p) + '<div class="muted">' + (nOk[p.licence_id] || 0) + ' ordinateur(s) autorisé(s)</div></td><td>' + esc(p.nom_pc || '—') + '<div class="muted">' + esc(p.machine) + (p.version ? ' · version ' + esc(nomVersion(p.version)) : '') + '</div></td><td>' + etat + '</td><td>' + esc(p.derniere ? new Date(p.derniere).toLocaleString('fr-FR') : '—') + '</td><td class="n">' + btns + '</td></tr>';
             }).join('') + '</tbody></table>' : '<p class="muted">Aucun ordinateur connu pour le moment (ils apparaissent à leur première vérification de licence).</p>');
         $('dashAlerts').innerHTML = alerts.length ? '<ul style="margin:0;padding-left:18px;line-height:1.9;">' + alerts.join('') + '</ul>' : '<p class="muted">Rien à signaler.</p>';
@@ -1845,7 +2055,8 @@ window.LRPromoForm = (function () {
         b.disabled = true;
         adminCall('telegram_essai').then(function () { b.textContent = '✅ Envoyé : regardez Telegram'; }, function (err) { b.disabled = false; alert(err.message); });
     });
-    $('dashPostes').addEventListener('click', function (e) {
+    ['dashPostes', 'dashFaire', 'uFiche'].forEach(function (id) { $(id).addEventListener('click', actionPoste); });
+    function actionPoste(e) {
         var b = e.target.closest('button[data-pe], button[data-rtous], button[data-rpvtous], button[data-rall]');
         if (!b) return; // liens « fiche » : gérés par le clic général de l'écran
         var p;
@@ -1863,29 +2074,23 @@ window.LRPromoForm = (function () {
             p = adminCall('robot_pv_tous', { actif: onp });
         } else {
             var ok = b.dataset.pe === 'ok';
-            if (!confirm(ok ? 'Autoriser cet ordinateur sans code ?\n\nIl pourra utiliser la licence (même date de fin, ventes partagées toutes les heures).' : 'Bloquer cet ordinateur ?\n\nIl passera en lecture seule à sa prochaine connexion internet. Les autres ordinateurs de la licence continuent.')) return;
+            if (!confirm(ok ? 'Autoriser cet ordinateur sans code ?\n\nIl pourra utiliser la licence (même date de fin, ventes partagées toutes les heures).' : 'Déconnecter cet ordinateur ?\n\nIl passera en lecture seule à sa prochaine connexion internet. Les autres ordinateurs de la licence continuent.')) return;
             p = adminCall('poste_etat', { licence_id: b.dataset.lic, machine: b.dataset.m, etat: b.dataset.pe });
         }
         b.disabled = true;
-        p.then(function () { commData = null; return loadComm(); }, function (err) { b.disabled = false; alert(err.message); });
-    });
-    $('dashAlerts').addEventListener('click', function (e) {
+        p.then(function () { commData = null; return loadComm(); }).then(function () { if (ficheTel && curView === 'users') renderFiche(); }, function (err) { b.disabled = false; alert(err.message); });
+    }
+    ['dashAlerts', 'dashFaire'].forEach(function (id) { $(id).addEventListener('click', function (e) {
         var a = e.target.closest('[data-goto]'); if (!a) return;
         e.preventDefault(); show(a.dataset.goto);
-    });
-    $('dashRenew').addEventListener('click', function (e) {
-        var b = e.target.closest('[data-renew]'); if (!b) return;
-        var l = licences().filter(function (x) { return x.id === b.dataset.renew; })[0];
-        if (l) { show('new'); resetForm(l); }
-    });
-
+    }); });
     // ------------------------------------------------------------------ rapports (anciens imports, gardés dans la sauvegarde)
     function reports() { var r = read(K.rep, []); return Array.isArray(r) ? r : []; }
     function reportKey(r) { return (r.codeOrdinateur || r.boutique || '?'); }
 
     // ------------------------------------------------------------------ sauvegarde
     $('sExport').addEventListener('click', function () {
-        var data = { format: 'longrich-admin-sauvegarde', version: 1, date: new Date().toISOString(), licences: licences(), rapports: reports(), fiches: fiches(), seq: read(K.seq, null) };
+        var data = { format: 'longrich-admin-sauvegarde', version: 1, date: new Date().toISOString(), licences: licences(), rapports: reports(), supprimees: read(K.arch, []), fiches: fiches(), seq: read(K.seq, null) };
         download('longrich-admin-sauvegarde-' + ymd(new Date()) + '.json', JSON.stringify(data, null, 1));
         $('sMsg').textContent = '✅ Sauvegarde téléchargée (' + data.licences.length + ' licence(s), ' + Object.keys(data.fiches).length + ' fiche(s)).';
     });
@@ -1894,15 +2099,11 @@ window.LRPromoForm = (function () {
         readFile(f).then(function (txt) {
             var d = JSON.parse(txt);
             if (d.format !== 'longrich-admin-sauvegarde') throw new Error();
-            var lic = licences(), ids = {}; lic.forEach(function (l) { ids[l.id] = true; });
-            var addL = 0; (d.licences || []).forEach(function (l) { if (l && l.id && !ids[l.id]) { lic.push(l); ids[l.id] = true; addL++; } });
-            var rep = reports(), keys = {}; rep.forEach(function (r) { keys[reportKey(r) + r.genereLe] = true; });
-            var addR = 0; (d.rapports || []).forEach(function (r) { if (r && !keys[reportKey(r) + r.genereLe]) { rep.push(r); addR++; } });
-            var fi = fiches(), addF = 0; Object.keys(d.fiches || {}).forEach(function (t) { if (!fi[t] && d.fiches[t] && typeof d.fiches[t] === 'object') { fi[t] = d.fiches[t]; addF++; } });
-            write(K.lic, lic); write(K.rep, rep); write(K.fiche, fi);
-            var seq = read(K.seq, null);
-            if (d.seq && (!seq || (d.seq.annee === seq.annee && d.seq.n > seq.n) || d.seq.annee > seq.annee)) write(K.seq, d.seq);
-            $('sMsg').textContent = '✅ Restauration : ' + addL + ' licence(s) et ' + addF + ' fiche(s) ajoutées (rien n\'a été effacé).';
+            var nL = licences().length, nF = Object.keys(fiches()).length;
+            return fusionner(d).then(function () { // même règle que la synchronisation : ajoute, n'efface rien, un compte supprimé ne revient pas
+                aSynchroniser();
+                $('sMsg').textContent = '✅ Restauration : ' + (licences().length - nL) + ' licence(s) et ' + (Object.keys(fiches()).length - nF) + ' fiche(s) ajoutées (rien n\'a été effacé).';
+            });
         }).catch(function () { $('sMsg').textContent = 'Ce fichier n\'est pas une sauvegarde d\'administration.'; }).then(function () { $('sImport').value = ''; });
     });
     $('sCsv').addEventListener('click', function () {
