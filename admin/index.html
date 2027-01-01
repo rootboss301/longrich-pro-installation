@@ -112,6 +112,7 @@
 <body>
 
 <!-- Clé PROTÉGÉE par le code, posée à côté de cette page par « Stock Pro Administration.cmd » : aucun fichier à choisir. Absente en ligne. -->
+<script>if (top !== self) document.documentElement.innerHTML = ''; // jamais affichée à l'intérieur d'un autre site (clics piégés)</script>
 <script src="cle-locale.js"></script>
 <!-- ===================== VERROU ===================== -->
 <div class="lock" id="lockScreen">
@@ -166,6 +167,7 @@
         <h2>STOCK PRO</h2>
         <div class="who">Administration éditeur</div>
         <button data-view="dash" class="active" type="button">📊 Tableau de bord</button>
+        <button data-view="vue" type="button">👀 Mes stockistes</button>
         <button data-view="users" type="button">👥 Utilisateurs</button>
         <button data-view="msgs" type="button">💬 Messages <span class="nl hidden" id="navNl"></span></button>
         <button data-view="set" type="button">📣 Pour tous</button>
@@ -187,6 +189,17 @@
             <div class="card"><h3>🚨 Toutes les alertes <span class="muted">(les mêmes que sur Telegram, 45 derniers jours ; codes masqués)</span></h3><div id="dashJournal" style="max-height:340px;overflow:auto;"></div></div>
             <div class="card"><h3>💻 Appareils <span class="muted">(autant d'ordinateurs que le stockiste veut ; chaque nouveau attend votre code de 9 lettres et chiffres)</span></h3><div id="dashPostes"></div></div>
             <div class="card"><h3>🐞 Erreurs chez les stockistes <span class="muted">(30 derniers jours, envoyées automatiquement)</span></h3><div id="dashErr"></div></div>
+        </section>
+
+        <!-- 01/01/2027 : tous les stockistes d'un coup d'œil -->
+        <section id="v-vue" class="hidden">
+            <div class="row" style="justify-content:space-between;align-items:center;"><h1>👀 Mes stockistes</h1><div class="row" style="align-items:center;"><span class="muted" id="vuMaj"></span><button class="btn" type="button" id="vuRefresh">🔄 Actualiser</button></div></div>
+            <div class="stats" id="vuStats"></div>
+            <div class="card"><h3>☎️ À appeler en premier</h3><div id="vuAppeler"></div></div>
+            <div class="card"><h3>Stockiste par stockiste <span class="muted">(cliquez sur un nom pour ouvrir sa fiche)</span></h3><div class="scroll" id="vuListe"></div></div>
+            <div class="fgrid"><div class="card"><h3>📈 Ventes de tous, jour par jour <span class="muted">(30 jours)</span></h3><div id="vuJours"></div></div>
+            <div class="card"><h3>🏆 Produits les plus vendus <span class="muted">(30 jours)</span></h3><div id="vuProduits"></div></div></div>
+            <p class="muted">Chaque logiciel envoie ses chiffres de ventes et de stock au plus une fois par heure, quand il est connecté à internet et si le stockiste l'a accepté. Jamais les noms ni les numéros de ses clients.</p>
         </section>
 
         <!-- Nouvelle licence -->
@@ -797,11 +810,12 @@ window.LRPromoForm = (function () {
     function show(view) {
         curView = view;
         Array.prototype.forEach.call(document.querySelectorAll('.side [data-view]'), function (b) { b.classList.toggle('active', b.dataset.view === view); });
-        ['dash', 'new', 'users', 'msgs', 'set', 'save', 'coffre', 'services'].forEach(function (v) { $('v-' + v).classList.toggle('hidden', v !== view); });
+        ['dash', 'vue', 'new', 'users', 'msgs', 'set', 'save', 'coffre', 'services'].forEach(function (v) { $('v-' + v).classList.toggle('hidden', v !== view); });
         if (view === 'set') { if (commData) renderSettings(); else loadComm().then(renderSettings); }
         else if (!commData && view !== 'new' && view !== 'save' && view !== 'coffre' && view !== 'services') loadComm();
         if (view === 'dash' || view === 'users') loadDemandes();
         if (view === 'dash') renderDash();
+        if (view === 'vue') { renderVue(); chargerVue(); }
         if (view === 'coffre') renderCoffre();
         if (view === 'services') chargerServices();
         if (view === 'users') { if (ficheTel) renderFiche(); else renderUsers(); }
@@ -1037,6 +1051,7 @@ window.LRPromoForm = (function () {
                     (s.traite ? 'Traité' : '<button class="btn" data-traiter="' + s.id + '" type="button">✓ Marquer traité</button>') + '</td></tr>';
             }).join('') + '</tbody></table>' : '<p class="muted">Aucun signalement.</p>';
         if (curView === 'dash') renderDash();
+        if (curView === 'vue') renderVue();
         if (curView === 'users' && !ficheTel) renderUsers();
         checkRelease();
     }
@@ -1811,6 +1826,7 @@ window.LRPromoForm = (function () {
         $('navNl').textContent = total; $('navNl').classList.toggle('hidden', !total);
         if (curView === 'users' && !ficheTel) renderUsers();
         if (curView === 'dash') renderDash();
+        if (curView === 'vue') renderVue();
     }
     function openConv(pid) {
         var c = ((commData && commData.comptes) || []).find(function (x) { return x.id === pid; });
@@ -2034,6 +2050,75 @@ window.LRPromoForm = (function () {
                 return '<tr><td>' + quiP(p) + '<div class="muted">' + (nOk[p.licence_id] || 0) + ' ordinateur(s) autorisé(s)</div></td><td>' + esc(p.nom_pc || '—') + '<div class="muted">' + esc(p.machine) + (p.version ? ' · version ' + esc(nomVersion(p.version)) : '') + '</div></td><td>' + etat + '</td><td>' + esc(p.derniere ? new Date(p.derniere).toLocaleString('fr-FR') : '—') + '</td><td class="n">' + btns + '</td></tr>';
             }).join('') + '</tbody></table>' : '<p class="muted">Aucun ordinateur connu pour le moment (ils apparaissent à leur première vérification de licence).</p>');
         $('dashAlerts').innerHTML = alerts.length ? '<ul style="margin:0;padding-left:18px;line-height:1.9;">' + alerts.join('') + '</ul>' : '<p class="muted">Rien à signaler.</p>';
+    }
+    // ------------------------------------------------------------------ 01/01/2027 : « Mes stockistes »
+    var vueData = null, vueErr = '', vueAt = null;
+    function chargerVue() {
+        return adminCall('vision').then(function (j) { vueData = j.stockistes || []; vueErr = ''; vueAt = new Date(); },
+            function (e) { vueErr = /Opération inconnue/.test(e.message) ? 'Collez d\'abord la nouvelle fonction « inscription » dans Supabase (fichier 2 - coller dans la fonction inscription) : les ventes apparaîtront ici.' : e.message; })
+            .then(function () { if (curView === 'vue') renderVue(); });
+    }
+    $('vuRefresh').addEventListener('click', function () { var b = this; b.disabled = true; Promise.all([loadComm(), chargerVue()]).then(function () { b.disabled = false; }); });
+    setInterval(function () { if (curView === 'vue' && signKey && !document.hidden) chargerVue(); }, 5 * 60000);
+    // somme des jours [de, à] comptés en arrière depuis aujourd'hui -> [ventes, montant, PV]
+    function sommeJours(r, de, a) {
+        var t = [0, 0, 0];
+        for (var i = de; i <= a; i++) { var x = r.jours[jourIl(i)]; if (x) t = [t[0] + x[0], t[1] + x[1], t[2] + x[2]]; }
+        return t;
+    }
+    function jourIl(n) { return new Date(Date.now() - n * 86400000).toISOString().slice(0, 10); }
+    function pvTxt(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-FR'); }
+    function renderVue() {
+        $('vuMaj').textContent = vueAt ? 'Mis à jour à ' + vueAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+        if (!commData) { $('vuStats').innerHTML = ''; $('vuAppeler').innerHTML = $('vuListe').innerHTML = '<p class="muted">Connexion au serveur…</p>'; return; }
+        var JOUR = 86400000, rap = {}, copie = {}, errs = {};
+        (vueData || []).forEach(function (r) { rap[r.id] = r; });
+        (commData.sauvegardes || []).forEach(function (s) { copie[s.id] = s.updated_at; });
+        (commData.erreurs || []).forEach(function (e) { if (Date.now() - Date.parse(e.at) < 7 * JOUR) errs[e.compte] = (errs[e.compte] || 0) + (Number(e.n) || 1); });
+        var derniere = (commData.versions || []).filter(function (v) { return !v.test_licence; }).map(function (v) { return v.version; }).sort(cmpV).pop();
+        var l = users().filter(function (u) { return u.compte && actuel(u); }).map(function (u) {
+            var c = u.compte, r = rap[c.id], x = { u: u, c: c, r: r, appel: [], info: [] }, absent = Math.floor((Date.now() - Date.parse(c.last_seen)) / JOUR);
+            x.absent = absent; x.jour = r ? sommeJours(r, 0, 0) : null; x.sem = r ? sommeJours(r, 0, 6) : null; x.avant = r ? sommeJours(r, 7, 13) : null; x.mois = r ? sommeJours(r, 0, 29) : null;
+            if (absent >= 3) x.appel.push('pas ouvert depuis ' + absent + ' jours');
+            if (r && absent < 3 && x.avant[1] > 0 && x.sem[1] < x.avant[1] / 2) x.appel.push('ventes en forte baisse (' + money(x.sem[1]) + ' contre ' + money(x.avant[1]) + ' la semaine d\'avant)');
+            if (u.etat.code === 'off') x.appel.push('licence terminée'); else if (u.etat.code === 'warn') x.appel.push('licence à renouveler bientôt');
+            if (absent < 3 && !(Date.now() - Date.parse(copie[c.id]) < 3 * JOUR)) x.appel.push('pas de sauvegarde en ligne depuis 3 jours');
+            var s = r && r.suivi;
+            if (s && s.rupture) x.info.push(s.rupture + ' produit(s) en rupture');
+            if (s && s.aEnregistrer) x.info.push(s.aEnregistrer + ' vente(s) à enregistrer au back-office (' + pvTxt(s.pvAEnregistrer) + ' PV)');
+            if (s && s.auSiege) x.info.push(s.auSiege + ' produit(s) à retirer au siège');
+            if (errs[c.id]) x.info.push(errs[c.id] + ' erreur(s) cette semaine');
+            if (derniere && c.version_app && cmpV(c.version_app, derniere) < 0) x.info.push('ancienne version');
+            return x;
+        }).sort(function (a, b) { return (b.sem ? b.sem[1] : -1) - (a.sem ? a.sem[1] : -1) || a.absent - b.absent; });
+        var tot = function (k, i) { return l.reduce(function (t, x) { return t + (x[k] ? x[k][i] : 0); }, 0); };
+        var stat = function (t, v) { return '<div class="stat"><span>' + t + '</span><b>' + v + '</b></div>'; }, chiffre = function (v) { return vueData ? v : '—'; };
+        $('vuStats').innerHTML = stat('Stockistes', l.length) + stat('Ouverts aujourd\'hui', l.filter(function (x) { return x.absent < 1; }).length) +
+            stat('Ventes aujourd\'hui', chiffre(tot('jour', 0))) + stat('Montant aujourd\'hui', chiffre(money(tot('jour', 1)))) + stat('Montant 7 jours', chiffre(money(tot('sem', 1)))) +
+            stat('Montant 30 jours', chiffre(money(tot('mois', 1)))) + stat('PV 30 jours', chiffre(pvTxt(tot('mois', 2))));
+        var nom = function (x) { return '<a href="#" data-ufiche="' + esc(x.u.tel) + '"><b>' + esc(x.u.nom || fmtTel(x.u.tel)) + '</b></a>'; };
+        var ap = l.filter(function (x) { return x.appel.length; });
+        $('vuAppeler').innerHTML = (vueErr ? '<p class="err">' + esc(vueErr) + '</p>' : '') + (ap.length ? ap.map(function (x) {
+            return '<div class="faire"><div class="txt">' + nom(x) + (x.u.boutique ? ' <span class="muted">' + esc(x.u.boutique) + '</span>' : '') + '<br>' + esc(x.appel.join(' · ')) + '</div><button class="btn sm wa" type="button" data-wa="' + esc(x.u.tel) + '">📲 WhatsApp</button></div>';
+        }).join('') : '<p class="muted">Personne à relancer : tout va bien. 👍</p>');
+        $('vuListe').innerHTML = l.length ? '<table><thead><tr><th>Stockiste</th><th>Activité</th><th class="n">Aujourd\'hui</th><th class="n">7 jours</th><th class="n">30 jours</th></tr></thead><tbody>' + l.map(function (x) {
+            var c = function (t) { return '<td class="n">' + (t ? '<b>' + money(t[1]) + '</b><div class="muted">' + t[0] + ' vente(s) · ' + pvTxt(t[2]) + ' PV</div>' : '<span class="muted">—</span>') + '</td>'; };
+            var pct = x.avant && x.avant[1] > 0 ? Math.round((x.sem[1] / x.avant[1] - 1) * 100) : null;
+            return '<tr><td style="border-bottom:0;">' + nom(x) + '<div class="muted">' + esc([x.u.boutique, x.u.ville].filter(Boolean).join(' · ')) + '</div></td>' +
+                '<td style="border-bottom:0;">' + (x.absent < 1 ? '🟢 ' : x.absent < 3 ? '🟠 ' : '🔴 ') + esc(depuis(x.c.last_seen)) + '<div class="muted">' + esc(x.c.version_app ? 'version ' + nomVersion(x.c.version_app) : '') + '</div></td>' +
+                (c(x.jour) + c(x.sem).replace('</td>', pct === null ? '</td>' : '<div class="muted">' + (pct >= 0 ? '▲ +' : '▼ ') + pct + ' % sur 7 jours</div></td>') + c(x.mois) + '</tr>').replace(/<td class="n"/g, '<td class="n" style="border-bottom:0;"') +
+                '<tr><td colspan="5" style="padding-top:0;">' + (x.r || !vueData ? '' : '<span class="muted">Pas de chiffres : il a refusé l\'envoi, ou son logiciel n\'a encore rien envoyé.</span>') + x.info.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') +
+                (x.r ? ' <span class="muted">chiffres reçus ' + esc(depuis(x.r.at)) + '</span>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table>' : '<p class="muted">Aucun stockiste avec un compte en ligne.</p>';
+        var jours = [], prod = {};
+        for (var i = 29; i >= 0; i--) jours.push([jourIl(i), l.reduce(function (t, x) { var y = x.r && x.r.jours[jourIl(i)]; return t + (y ? y[1] : 0); }, 0)]);
+        var max = Math.max.apply(null, jours.map(function (j) { return j[1]; })) || 1;
+        $('vuJours').innerHTML = '<div style="display:flex;align-items:flex-end;gap:3px;height:150px;">' + jours.map(function (j) {
+            return '<div title="' + esc(dateFr(j[0]) + ' : ' + money(j[1])) + '" style="flex:1;background:' + (j[1] ? 'var(--teal)' : '#d8e0ea') + ';height:' + Math.max(1, Math.round(j[1] / max * 100)) + '%;border-radius:3px 3px 0 0;"></div>'; }).join('') +
+            '</div><div class="row muted" style="justify-content:space-between;"><span>' + esc(dateFr(jours[0][0])) + '</span><span>meilleur jour : ' + money(tot('mois', 1) ? max : 0) + '</span><span>aujourd\'hui</span></div>';
+        l.forEach(function (x) { ((x.r && x.r.produits) || []).forEach(function (p) { prod[p[0]] = (prod[p[0]] || 0) + p[1]; }); });
+        var top = Object.keys(prod).sort(function (a, b) { return prod[b] - prod[a]; }).slice(0, 10);
+        $('vuProduits').innerHTML = top.length ? '<table><tbody>' + top.map(function (n) { return '<tr><td>' + esc(n) + '</td><td class="n"><b>' + prod[n].toLocaleString('fr-FR') + '</b></td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">Aucune vente reçue.</p>';
     }
     // 22/12/2026 : un coup d'œil = tout va bien ou pas ; et le journal des alertes envoyées sur Telegram
     function renderSante(comptes, derniere, aJour) {
